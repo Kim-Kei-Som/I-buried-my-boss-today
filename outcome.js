@@ -1,10 +1,8 @@
 (function () {
   'use strict';
   const ratings = [
-    { max: 25, id: 'great', stamp: '여유로운 퇴근', verdict: '오늘은 좀 살 만했다.' },
-    { max: 45, id: 'good', stamp: '무난한 하루', verdict: '이 정도면 무난했지.' },
-    { max: 65, id: 'mid', stamp: '오늘도 버텼다', verdict: '오늘은 일찍 자야겠다.' },
-    { max: 85, id: 'bad', stamp: '진이 빠진 하루', verdict: '집에 가서 아무것도 안 해야지.' },
+    { max: 40, id: 'good', stamp: '여유로운 퇴근', verdict: '오늘은 좀 살 만했다.' },
+    { max: 70, id: 'mid', stamp: '오늘도 버텼다', verdict: '이 정도면 잘 버텼지.' },
     { max: 101, id: 'edge', stamp: '간신히 퇴근', verdict: '아슬아슬했지만, 오늘은 넘겼다.' }
   ];
   window.BossOutcome = {

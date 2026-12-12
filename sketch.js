@@ -1798,29 +1798,23 @@
       receiptRaf = requestAnimationFrame(tick);
     }
     const box = $('receipt-fx'); box.replaceChildren();
-    if (!reducedMotion && (tier.id === 'great' || tier.id === 'good' || tier.id === 'bad' || tier.id === 'worst')) {
-      const good = tier.id === 'great' || tier.id === 'good', count = tier.id === 'great' ? 54 : tier.id === 'worst' ? 46 : 28;
-      const palette = good ? ['#ffd45a', '#8fe2c2', '#ff9fb4', '#fff3b0', '#9fd2ff'] : ['#d8344a', '#4a2a33', '#8a8a96', '#2c1c24'];
-      for (let i = 0; i < count; i++) {
-        const piece = document.createElement('i');
-        piece.className = good ? 'confetti' : 'ash';
-        piece.style.cssText = '--x:' + (Math.random() * 100).toFixed(1) + '%;--d:' + (Math.random() * 2.4).toFixed(2) + 's;--t:' + (2.2 + Math.random() * 2.6).toFixed(2) + 's;--r:' + Math.round(Math.random() * 720 - 360) + 'deg;--c:' + palette[i % palette.length] + ';--s:' + (5 + Math.random() * 8).toFixed(1) + 'px;';
-        box.append(piece);
-      }
+    const particles = {
+      good: { className: 'confetti', count: 32, colors: ['#8fe2c2', '#bdeacb', '#d9fff0', '#a4dcf0'], seconds: 3.2 },
+      mid: { className: 'receipt-spark', count: 20, colors: ['#b4d5ff', '#d7e8ff', '#8db4e7'], seconds: 2.8 },
+      edge: { className: 'tension-mote', count: 18, colors: ['#ffc66e', '#e5aa55', '#ffe1a0'], seconds: 3.6 },
+      worst: { className: 'ash', count: 46, colors: ['#d8344a', '#4a2a33', '#8a8a96', '#2c1c24'], seconds: 2.4 }
+    }[tier.id];
+    if (!reducedMotion) for (let index = 0; index < particles.count; index++) {
+      const piece = document.createElement('i'); piece.className = particles.className;
+      piece.style.cssText = `--x:${(Math.random() * 100).toFixed(1)}%;--y:${(12 + Math.random() * 76).toFixed(1)}%;--d:${(index % 5 * .15).toFixed(2)}s;--t:${(particles.seconds + Math.random() * 1.8).toFixed(2)}s;--r:${Math.round(Math.random() * 720 - 360)}deg;--c:${particles.colors[index % particles.colors.length]};--s:${(4 + Math.random() * 6).toFixed(1)}px;`;
+      box.append(piece);
     }
-    if (!reducedMotion && tier.id === 'edge') {
-      for (let index = 0; index < 10; index++) {
-        const mote = document.createElement('i'); mote.className = 'relief-mote';
-        mote.style.cssText = `--x:${8 + Math.random() * 84}%;--d:${index * .4}s;--t:${5 + Math.random() * 3}s`;
-        box.append(mote);
-      }
-    }
-    if (score < 45 || tier.id === 'edge') sound('relief'); else if (score >= 65) sound('stressUp');
+    sound({ good: 'relief', mid: 'paper', edge: 'alert', worst: 'stressUp' }[tier.id]);
   }
   function renderEnding(s) {
     const e = s.ending;
     els.stage.dataset.ending = e.id;
-    els.stage.dataset.endingMood = e.id === 'burial' ? 'burial' : s.stress >= 85 ? 'edge' : 'safe';
+    els.stage.dataset.endingMood = e.id === 'burial' ? 'burial' : window.BossOutcome.rating(s.stress, e.id).id;
     $('ending-clock').textContent = s.clock;
     $('ending-title').textContent = e.title;
     $('ending-subtitle').textContent = e.subtitle;
@@ -1983,11 +1977,9 @@
         els.dialogue.classList.remove('is-fresh'); void els.dialogue.offsetWidth; els.dialogue.classList.add('is-fresh');
         els.world.classList.remove('is-focus-cue'); void els.world.offsetWidth; els.world.classList.add('is-focus-cue');
       }
-      const questionChange = state.stage === 'after-question' ? state.history[state.history.length - 1]?.actualDelta : null;
-      const report = questionChange !== null ? `스트레스 ${questionChange > 0 ? '+' + questionChange : '−' + Math.abs(questionChange)}`
-        : state.screen === 'mini-result' ? reportLine(state) : '';
+      const report = state.screen === 'mini-result' ? reportLine(state) : '';
       $('mini-report').hidden = !report; $('mini-report').textContent = report;
-      $('mini-report').dataset.tone = questionChange > 0 ? 'up' : 'down';
+      delete $('mini-report').dataset.tone;
       $('mini-guide').hidden = state.screen !== 'mini-ready';
       if (state.screen === 'mini-ready') {
         const c = miniCopy[state.mini.kind];

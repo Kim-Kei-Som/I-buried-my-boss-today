@@ -104,8 +104,8 @@
     const relationship = window.BossOutcome.relationship(result.helped, result.ending);
     const exhausted = rating.id === 'edge';
     const ink = '#49384f', muted = '#89737d', paper = '#fff5df';
-    const accent = ({ great: '#5c876c', good: '#5c876c', mid: '#79617e', bad: '#9a6c4e', edge: '#a67a36', worst: '#9f514f' })[rating.id];
-    const tint = ({ great: '#e6ead3', good: '#e6ead3', mid: '#e9e0e9', bad: '#f2e2d2', edge: '#f6e7bf', worst: '#f2dcd1' })[rating.id];
+    const accent = ({ good: '#4a8866', mid: '#5476a5', edge: '#a67a36', worst: '#9f514f' })[rating.id];
+    const tint = ({ good: '#e8f4ea', mid: '#e5edf8', edge: '#f6e7bf', worst: '#f2dcd1' })[rating.id];
     const date = new Date(result.playedAt + 9 * 3600000).toISOString().slice(0, 10).replace(/-/g, '.');
     const ending = buried ? '상사를 묻었다' : result.late ? '퇴근 완료' : '무사 퇴근';
     const caption = buried ? '오늘은 여기까지.' : called ? '내일은 좀 괜찮을지도.' : exhausted ? '퇴근은 퇴근이다.' : '씻고 맥주 한 캔. 오늘도 끝.';
