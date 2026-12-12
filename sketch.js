@@ -130,7 +130,7 @@
         const scene = last && last.id === 'escape' ? 'last' : last && last.id === 'revision' ? 'revision' : 'work';
         moved('result', 'burial-blackout',
           frame(scene, '나', (last && last.id === 'question' ? '' : '“' + line + '”\n') + '…더는 못 참겠다.\n그 뒤로는 기억이 없다.',
-            { sfx: 'blackout', tone: 'tense' }), storyState.clock, '암전', '눈을 뜬다');
+            { sfx: 'blackout', tone: 'tense' }), storyState.clock, '암전', '계속');
       } else {
         moved('ending', 'ending-' + storyState.ending.id, null, storyState.clock, '오늘의 결말');
       }
@@ -1799,9 +1799,9 @@
     }
     const box = $('receipt-fx'); box.replaceChildren();
     const particles = {
-      good: { className: 'confetti', count: 32, colors: ['#8fe2c2', '#bdeacb', '#d9fff0', '#a4dcf0'], seconds: 3.2 },
-      mid: { className: 'receipt-spark', count: 20, colors: ['#b4d5ff', '#d7e8ff', '#8db4e7'], seconds: 2.8 },
-      edge: { className: 'tension-mote', count: 18, colors: ['#ffc66e', '#e5aa55', '#ffe1a0'], seconds: 3.6 },
+      good: { className: 'confetti', count: 42, colors: ['#f4d181', '#b8d9c2', '#e9bfd1', '#dae8f1'], seconds: 3.2 },
+      mid: { className: 'receipt-spark', count: 30, colors: ['#b28ba8', '#ddbad0', '#fff1c8'], seconds: 2.2 },
+      edge: { className: 'tension-mote', count: 24, colors: ['#9b8195', '#c2a4b2', '#ded0d6'], seconds: 1.9 },
       worst: { className: 'ash', count: 46, colors: ['#d8344a', '#4a2a33', '#8a8a96', '#2c1c24'], seconds: 2.4 }
     }[tier.id];
     if (!reducedMotion) for (let index = 0; index < particles.count; index++) {
