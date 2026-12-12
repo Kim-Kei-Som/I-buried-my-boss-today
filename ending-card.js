@@ -95,42 +95,84 @@
 
   }
 
-  function drawCard(result) {
-    const canvas = document.createElement('canvas'); canvas.width = canvas.height = 1080;
+  function drawCard(result, gameMatrix) {
+    const canvas = document.createElement('canvas'); canvas.width = 1080; canvas.height = 1500;
     const paint = canvas.getContext('2d');
     const buried = result.ending === 'burial';
     const called = !buried && result.helped;
     const exhausted = !buried && result.stress >= 85;
-    const accent = buried ? '#e0b496' : called ? '#efb9cf' : exhausted ? '#edbc78' : '#b9d3b0';
-    const background = buried ? '#26212d' : called ? '#28253e' : exhausted ? '#30283a' : '#242b3d';
-    const paper = '#fff4e4', muted = '#c3bac4';
+    const ink = '#49384f', muted = '#89737d', paper = '#fff5df';
+    const accent = buried ? '#9f514f' : called ? '#aa5479' : exhausted ? '#a67a36' : '#5c876c';
+    const tint = buried ? '#f2dcd1' : called ? '#f8e1df' : exhausted ? '#f6e7bf' : '#e6ead3';
     const date = new Date(result.playedAt + 9 * 3600000).toISOString().slice(0, 10).replace(/-/g, '.');
-    const title = buried ? '상사를 묻었다' : result.late ? '퇴근 완료' : '무사 퇴근';
-    const caption = buried ? '오늘은 여기까지.' : called ? '내일은 좀 괜찮을지도.' : exhausted ? '퇴근은 퇴근이다.' : '오늘도 끝.';
-    const text = (line, x, y, font, color = paper) => {
+    const ending = buried ? '상사를 묻었다' : result.late ? '퇴근 완료' : '무사 퇴근';
+    const caption = buried ? '오늘은 여기까지.' : called ? '내일은 좀 괜찮을지도.' : exhausted ? '퇴근은 퇴근이다.' : '씻고 맥주 한 캔. 오늘도 끝.';
+    const stamp = buried ? '매장 완료' : called ? '지수에게 온 전화' : exhausted ? '간신히 퇴근' : result.stress < 45 ? '무사히 생존' : '오늘도 버텼다';
+    const text = (line, x, y, font, color = ink) => {
       paint.font = font; paint.fillStyle = color; paint.fillText(line, x, y);
     };
+    const rule = (y, from = 112, to = 968) => {
+      paint.fillStyle = '#b7a090';
+      for (let x = from; x < to; x += 20) paint.fillRect(x, y, Math.min(10, to - x), 2);
+    };
+    const row = (label, value, x, y, width, color = ink) => {
+      text(label, x, y, '400 30px "SUIT"', muted);
+      paint.textAlign = 'right'; text(value, x + width, y, '500 30px "SUIT"', color); paint.textAlign = 'left';
+    };
     paint.imageSmoothingEnabled = false;
-    paint.fillStyle = background; paint.fillRect(0, 0, 1080, 1080);
-    text('나는 오늘 상사를 묻었다', 64, 69, '500 25px "SUIT"', muted);
-    paint.textAlign = 'right'; text(date, 1016, 69, '400 25px "SUIT"', muted); paint.textAlign = 'left';
-    text(title, 60, 176, '700 78px "Galmuri11"');
-    text(caption, 65, 230, '500 32px "SUIT"', accent);
+    paint.fillStyle = '#e5d7d9'; paint.fillRect(0, 0, 1080, 1500);
+    paint.fillStyle = '#d7c4ca';
+    for (let y = 32; y < 1500; y += 32) for (let x = 24; x < 1080; x += 32) paint.fillRect(x, y, 2, 2);
+    paint.fillStyle = '#bda7b1'; paint.fillRect(80, 66, 940, 1392);
+    paint.fillStyle = paper; paint.fillRect(62, 42, 956, 1392);
+    paint.beginPath(); paint.moveTo(62, 1432);
+    for (let x = 62; x < 1018; x += 24) { paint.lineTo(x + 12, 1446); paint.lineTo(Math.min(x + 24, 1018), 1432); }
+    paint.closePath(); paint.fill();
+
+    text('나는 오늘 상사를 묻었다', 112, 100, '500 27px "SUIT"', muted);
+    paint.textAlign = 'right'; text(date, 968, 100, '400 27px "SUIT"', muted); paint.textAlign = 'left';
+    text('오늘의 영수증', 108, 185, '700 58px "Galmuri11"');
+    text(ending, 112, 242, '700 37px "SUIT"', accent);
+    paint.save(); paint.translate(gameMatrix ? 660 : 830, 192); paint.rotate(-.1);
+    paint.strokeStyle = accent; paint.lineWidth = 3; paint.strokeRect(-126, -30, 252, 64); paint.strokeRect(-121, -25, 242, 54);
+    paint.textAlign = 'center'; text(stamp, 0, 12, '700 30px "SUIT"', accent); paint.restore();
+    if (gameMatrix) {
+      const code = document.createElement('canvas'); drawQr(code, gameMatrix);
+      paint.drawImage(code, 840, 115, 128, 128);
+      paint.textAlign = 'center'; text('게임하러 가기', 904, 265, '500 18px "SUIT"', muted); paint.textAlign = 'left';
+    }
+    rule(273);
 
     const sceneKind = buried ? 'burial' : called ? 'jisoo' : 'safe';
     const scene = window.BossArtwork.endingScene(sceneKind, { stress: result.stress, late: result.late });
-    paint.save();
-    paint.beginPath(); paint.rect(0, 282, 1080, 594); paint.clip();
-    paint.drawImage(scene, -54, 282, 1188, 594);
-    paint.restore();
-    paint.fillStyle = accent; paint.fillRect(64, 874, 70, 4);
+    paint.drawImage(scene, 112, 301, 856, 428);
+    paint.fillStyle = tint; paint.fillRect(112, 729, 856, 65);
+    text(caption, 136, 772, '500 31px "SUIT"', accent);
+    text(`${result.name}의 월요일`, 112, 855, '700 36px "SUIT"');
+    paint.textAlign = 'right'; text(result.mode === 'case' ? '한 장면 플레이' : '하루 정산', 968, 855, '400 28px "SUIT"', muted); paint.textAlign = 'left';
 
-    text(`${result.name}의 월요일`, 64, 956, '700 36px "SUIT"');
-    text(result.mode === 'case' ? '한 장면 플레이' : result.clock, 66, 1006, '400 28px "SUIT"', muted);
-    paint.textAlign = 'right';
-    text('최종 스트레스', 1016, 938, '400 25px "SUIT"', muted);
-    text(`${result.stress} / 100`, 1016, 1006, '700 48px "SUIT"', accent);
-    paint.textAlign = 'left';
+    text('최종 스트레스', 112, 913, '500 29px "SUIT"', muted);
+    text(String(result.stress), 107, 1014, '700 104px "SUIT"', accent);
+    const scoreWidth = paint.measureText(String(result.stress)).width;
+    text('/ 100', 125 + scoreWidth, 1008, '500 32px "SUIT"', muted);
+    paint.textAlign = 'right'; text(buried ? '마지막 시각' : '퇴근 시각', 968, 929, '400 28px "SUIT"', muted);
+    text(result.clock, 968, 992, '700 46px "SUIT"'); paint.textAlign = 'left';
+    paint.fillStyle = '#e6d7c8'; paint.fillRect(112, 1041, 856, 12);
+    paint.fillStyle = accent; paint.fillRect(112, 1041, Math.max(4, 856 * result.stress / 100), 12);
+    rule(1083);
+
+    text('오늘의 선택', 112, 1134, '700 31px "SUIT"');
+    text('미니게임 기록', 578, 1134, '700 31px "SUIT"');
+    const [route, asked, helped] = result.choices;
+    const choices = [
+      ['출근길', route === 'taxi' ? '택시' : route === 'train' ? '지하철' : '—'],
+      ['업무 기준', asked === true ? '질문했다' : asked === false ? '바로 시작' : '—'],
+      ['지수의 부탁', helped === true ? '도와줬다' : helped === false ? '내 업무 먼저' : '—']
+    ];
+    choices.forEach(([label, value], index) => row(label, value, 112, 1192 + index * 49, 374));
+    const activities = ['잠 깨기', '빈자리 사수', '자료 작성', '자료 수정', '칼퇴 작전'];
+    result.minis.forEach((passed, index) => row(activities[index], passed === true ? '성공' : passed === false ? '실패' : '—', 578, 1192 + index * 39, 390, passed === true ? '#5d806b' : passed === false ? '#a46762' : muted));
+    text(result.mode === 'case' ? '선택한 장면부터 기록했습니다.' : '월요일 하루, 정산 끝.', 112, 1390, '400 27px "SUIT"', muted);
     return { canvas, date };
   }
 
@@ -144,8 +186,11 @@
     const profile = normalizeResult(result);
     const address = shareAddress(profile);
     const matrix = address ? window.EndingQr.encode(address) : null;
+    const gameAddress = address ? new URL(address) : null;
+    if (gameAddress) gameAddress.hash = '';
+    const gameMatrix = gameAddress ? window.EndingQr.encode(gameAddress.href) : null;
     await readyArtwork();
-    const { canvas, date } = drawCard(profile);
+    const { canvas, date } = drawCard(profile, gameMatrix);
     const blob = await new Promise((resolve, reject) => canvas.toBlob(image => image ? resolve(image) : reject(new Error('Image export failed')), 'image/png'));
     if (request !== cardRequest) return null;
     if (currentCard) URL.revokeObjectURL(currentCard.imageUrl);

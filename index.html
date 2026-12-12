@@ -12,7 +12,7 @@
   <link rel="preload" href="assets/fonts/Galmuri14.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/SUIT-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/SUIT-Medium.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=20261212-refine">
+  <link rel="stylesheet" href="style.css?v=20261212-final2">
 </head>
 <body>
   <div class="game-shell">
@@ -243,22 +243,27 @@
   </div>
   <dialog id="case-dialog" aria-labelledby="case-title">
     <h2 id="case-title">미니게임 선택</h2>
-    <p class="quiet-note">시작할 장면을 고르세요. 선택한 장면 뒤로도 이어집니다.</p>
+    <p class="quiet-note">고른 장면부터 이어서 플레이합니다.</p>
+    <nav class="case-tabs" role="tablist" aria-label="시간대">
+      <button id="case-tab-morning" role="tab" data-case-tab="morning" aria-controls="case-group-morning" aria-selected="true">아침 · 출근길</button>
+      <button id="case-tab-work" role="tab" data-case-tab="work" aria-controls="case-group-work" aria-selected="false" tabindex="-1">회사</button>
+      <button id="case-tab-evening" role="tab" data-case-tab="evening" aria-controls="case-group-evening" aria-selected="false" tabindex="-1">퇴근 · 엔딩</button>
+    </nav>
     <div class="case-groups">
-      <section class="case-group"><h3>아침 · 출근길</h3><div class="case-list">
+      <section id="case-group-morning" class="case-group" data-case-group="morning" role="tabpanel" aria-labelledby="case-tab-morning"><header class="case-chapter"><h3>아침 · 출근길</h3><p>월요일 아침, 일단 회사까지.</p></header><div class="case-list">
         <button data-case="alarm"><strong>잠 깨기</strong><span>7초 안에 일어나기</span></button>
         <button data-case="elevator"><strong>엘리베이터 앞</strong><span>기다릴까, 뛰어갈까?</span></button>
         <button data-case="train"><strong>지하철 빈자리</strong><span>빈자리 먼저 잡기</span></button>
       </div></section>
-      <section class="case-group"><h3>회사</h3><div class="case-list">
+      <section id="case-group-work" class="case-group" data-case-group="work" role="tabpanel" aria-labelledby="case-tab-work" hidden><header class="case-chapter"><h3>회사</h3><p>오늘 안에 끝낼 수 있겠지?</p></header><div class="case-list">
         <button data-case="question"><strong>첫 업무</strong><span>기준을 물어볼까?</span></button>
-        <button data-case="typing"><strong>자료 작성 · 질문했을 때</strong><span>기준을 확인하고 시작</span></button>
-        <button data-case="typing-unasked"><strong>자료 작성 · 바로 시작했을 때</strong><span>질문 없이 내 판단대로 시작</span></button>
+        <button data-case="typing"><strong>자료 작성</strong><span>기준을 물어봤다</span></button>
+        <button data-case="typing-unasked"><strong>자료 작성</strong><span>질문 없이 바로 시작했다</span></button>
         <button data-case="help"><strong>지수의 부탁</strong><span>도와줄까, 내 것부터 할까?</span></button>
         <button data-case="revision"><strong>자료 수정 · 6곳</strong><span>아침에 기준을 물어봤다</span></button>
         <button data-case="revision-extreme"><strong>자료 수정 · 9곳</strong><span>질문 없이 업무를 시작했다</span></button>
       </div></section>
-      <section class="case-group"><h3>퇴근 · 엔딩</h3><div class="case-list">
+      <section id="case-group-evening" class="case-group" data-case-group="evening" role="tabpanel" aria-labelledby="case-tab-evening" hidden><header class="case-chapter"><h3>퇴근 · 엔딩</h3><p>오늘 하루의 마지막 장면.</p></header><div class="case-list">
         <button data-case="escape"><strong>칼퇴 작전</strong><span>스트레스 60에서 시작</span></button>
         <button data-case="escape-edge"><strong>칼퇴 작전 · 한계 직전</strong><span>스트레스 95에서 시작</span></button>
         <button data-case="beer"><strong>집에서 맥주 한 캔</strong><span>혼자 보내는 저녁</span></button>
@@ -312,9 +317,9 @@
   <noscript>JavaScript를 허용해야 게임을 실행할 수 있습니다.</noscript>
   <img id="actor-atlas" src="assets/images/monday-actors.png" alt="" hidden>
   <script src="libraries/p5.min.js"></script>
-  <script src="world.js?v=20261212-refine"></script>
-  <script src="libraries/qrcode.js?v=20261212-refine"></script>
-  <script src="ending-card.js?v=20261212-refine"></script>
-  <script src="sketch.js?v=20261212-refine"></script>
+  <script src="world.js?v=20261212-final2"></script>
+  <script src="libraries/qrcode.js?v=20261212-final2"></script>
+  <script src="ending-card.js?v=20261212-cardshare"></script>
+  <script src="sketch.js?v=20261212-final2"></script>
 </body>
 </html>

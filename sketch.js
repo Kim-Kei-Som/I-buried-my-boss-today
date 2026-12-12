@@ -454,7 +454,7 @@
   const SNOOZE_SPOTS = [[24, 48], [47, 50], [25, 77], [50, 76]];
   const WAKE_LINES = ['눈 좀 떠라…', '조금만 더!', '이제 일어나자.', '거의 다 깼다!'];
   const PENALTY_MS = 2000;       // 지하철·수정 미니게임에서 틀린 곳을 누르면 잃는 시간
-  const BOSS_SPOT_RANGE = 190;   // 이 거리 안에서, 사이에 가구가 없으면 발견
+  const BOSS_SPOT_RANGE = 190;
   const BOSS_LOSE_RANGE = 330;   // 이 거리 밖으로 멀어지면 놓치는 중
   const BOSS_LOSE_MS = 1600;     // 놓친 채로 이만큼 지나면 다시 평온
   const BOSS_CHASE_SPEED = 122;
@@ -561,6 +561,40 @@
       if (BOARD.obstacles.some(rect => circleRect(p, 14, rect))) return false;
     }
     return true;
+  }
+  function sightDistance(origin, angle, range) {
+    const dx = Math.cos(angle), dy = Math.sin(angle);
+    let visible = range;
+    for (const obstacle of BOARD.obstacles) {
+      let enter = 0, leave = visible;
+      for (const [position, direction, low, high] of [[origin.x, dx, obstacle.x, obstacle.x + obstacle.w], [origin.y, dy, obstacle.y, obstacle.y + obstacle.h]]) {
+        if (Math.abs(direction) < 1e-9) {
+          if (position < low || position > high) { enter = Infinity; break; }
+        } else {
+          const first = (low - position) / direction, second = (high - position) / direction;
+          enter = Math.max(enter, Math.min(first, second));
+          leave = Math.min(leave, Math.max(first, second));
+        }
+      }
+      if (enter < leave - 1e-8 && leave > 0) visible = Math.min(visible, Math.max(0, enter));
+    }
+    return visible;
+  }
+  function inSight(observer, target, range) {
+    const distance = Math.hypot(target.x - observer.x, target.y - observer.y);
+    if (distance > range) return false;
+    return sightDistance(observer, Math.atan2(target.y - observer.y, target.x - observer.x), range) + 1e-5 >= distance;
+  }
+  function sightPolygon(observer, range) {
+    const angles = Array.from({ length: 90 }, (_, index) => index * Math.PI / 45);
+    for (const obstacle of BOARD.obstacles) for (const x of [obstacle.x, obstacle.x + obstacle.w]) for (const y of [obstacle.y, obstacle.y + obstacle.h]) {
+      const corner = Math.atan2(y - observer.y, x - observer.x);
+      angles.push(corner - .00001, corner, corner + .00001);
+    }
+    return angles.map(angle => (angle + Math.PI * 2) % (Math.PI * 2)).sort((a, b) => a - b).map(angle => {
+      const distance = sightDistance(observer, angle, range);
+      return [50 + Math.cos(angle) * distance / range * 50, 50 + Math.sin(angle) * distance / range * 50];
+    });
   }
   function chaseWaypoint(from, to) {
     if (clearLine(from, to)) return to;
@@ -778,7 +812,7 @@
       const toPlayer = Math.hypot(player.x - boss.x, player.y - boss.y);
       if (!boss.alert) {
         // 자리로 돌려보낸 직후(grace)에는 바로 다시 보지 않습니다.
-        if (toPlayer < BOSS_SPOT_RANGE && model.elapsedMs >= model.graceUntilMs && clearLine(boss, player)) {
+        if (model.elapsedMs >= model.graceUntilMs && inSight(boss, player, BOSS_SPOT_RANGE)) {
           boss.alert = true; boss.lostMs = 0; boss.spotted = (boss.spotted || 0) + 1;
           onFeedback('alert'); setMessage('들켰다! 부장이 온다!');
         }
@@ -804,7 +838,7 @@
       const home = managerAt(model.elapsedMs);
       const toPlayer = Math.hypot(player.x - m.x, player.y - m.y);
       if (!m.alert) {
-        if (toPlayer < MGR_SPOT_RANGE && model.elapsedMs >= model.graceUntilMs && clearLine(m, player)) {
+        if (model.elapsedMs >= model.graceUntilMs && inSight(m, player, MGR_SPOT_RANGE)) {
           m.alert = true; m.lostMs = 0; m.spotted = (m.spotted || 0) + 1;
           onFeedback('alert'); setMessage('과장한테 들켰다!');
         }
@@ -1058,7 +1092,7 @@
         });
       } else {
         root.innerHTML = `
-          <header class="escape-map-sign"><span>사무실 · 복도</span><b class="mini-collision-count"></b></header>
+          <header class="escape-map-sign"><span>사무실 · 복도</span><span class="escape-sight-key"><i aria-hidden="true"></i>색칠된 곳은 시야</span><b class="mini-collision-count"></b></header>
           <div class="mini-office-board" role="application" aria-label="방향키 또는 WASD로 부장과 가구를 피해 출구로 이동">
             <canvas class="escape-map-art" aria-hidden="true"></canvas>
             <div class="mini-office-start"><span>내 자리</span></div>
@@ -1077,7 +1111,7 @@
           </div>
           <footer class="mini-feedback">
             <p class="mini-live" role="status" aria-live="polite"></p>
-            <p class="mini-instruction">방향키 / WASD 이동 · 오른쪽 위 출구로 <span class="escape-touch-hint">방향 버튼을 길게 눌러 이동</span></p>
+            <p class="mini-instruction">방향키 / WASD 이동 · 들키면 쫓아옵니다 <span class="escape-touch-hint">방향 버튼을 길게 눌러 이동</span></p>
           </footer>`;
         const board = query('.mini-office-board');
         window.BossArtwork.paintOfficeMap(query('.escape-map-art'), BOARD);
@@ -1211,8 +1245,13 @@
           manager.classList.toggle('is-alert', !!mpoint.alert);
           text(manager.querySelector('b'), mpoint.alert ? '과장!!' : '과장');
         }
-        if (bossSight) { bossSight.style.width = BOSS_SPOT_RANGE * 2 / 8 + '%'; bossSight.style.left = point.x / 8 + '%'; bossSight.style.top = point.y / 4.4 + '%'; bossSight.classList.toggle('is-alert', !!point.alert); }
-        if (managerSight) { managerSight.style.width = MGR_SPOT_RANGE * 2 / 8 + '%'; managerSight.style.left = mpoint.x / 8 + '%'; managerSight.style.top = mpoint.y / 4.4 + '%'; managerSight.classList.toggle('is-alert', !!mpoint.alert); }
+        for (const [sight, observer, range] of [[bossSight, point, BOSS_SPOT_RANGE], [managerSight, mpoint, MGR_SPOT_RANGE]]) {
+          if (!sight) continue;
+          sight.style.width = range * 2 / 8 + '%'; sight.style.left = observer.x / 8 + '%'; sight.style.top = observer.y / 4.4 + '%';
+          sight.style.clipPath = 'polygon(' + sightPolygon(observer, range).map(([x, y]) => `${x.toFixed(3)}% ${y.toFixed(3)}%`).join(',') + ')';
+          sight.classList.toggle('is-alert', !!observer.alert);
+          sight.classList.toggle('is-recovering', model.elapsedMs < model.graceUntilMs);
+        }
         text(query('.mini-collision-count'), '충돌 ' + model.collisions);
       }
       text(query('.mini-live'), model.message || (kind === 'alarm' ? '눈 떠. 출근해야지!' : kind === 'train' ? '저 사람, 내리려나?' : kind === 'typing' ? '세 문장만 보내면 된다.' : kind === 'revision' ? asked ? '물어보길 잘했네. 여기만 고치자.' : '아침에 물어볼걸… 전부 다시 봐야겠네.' : '조용히… 문까지만 가자.'));
@@ -1630,7 +1669,7 @@
   }
   function sceneFor(s) {
     if (s.screen === 'title' || s.screen === 'receipt') return s.screen;
-    if (s.screen === 'ending') return s.ending.scene || s.ending.id;
+    if (s.screen === 'ending') return s.ending.id === 'safe' && s.beerCompleted ? 'beer' : s.ending.scene || s.ending.id;
     if (s.screen === 'dig') return 'burial';
     if (s.screen === 'beer') return 'beer';
     if (s.screen === 'mini') return ({ alarm: 'home', train: 'train', typing: 'work', revision: 'revision', escape: 'last' })[s.mini.kind];
@@ -1857,22 +1896,26 @@
     $('stress-readout').dataset.level = level; $('mini-stress').dataset.level = level;
     $('stress-readout').setAttribute('aria-valuenow', String(shown));
   }
-  function flashDelta(delta) {
-    ['stress-delta', 'mini-stress-delta'].forEach(id => {
-      const chip = $(id);
-      chip.textContent = (delta > 0 ? '▲ +' : '▼ ') + delta;
-      chip.className = 'stress-delta ' + (delta > 0 ? 'is-up' : 'is-down');
-      void chip.offsetWidth; chip.classList.add('is-shown');
-    });
+  function clearStressDelta() {
+    for (const id of ['stress-delta', 'mini-stress-delta']) {
+      const chip = $(id); chip.classList.remove('is-shown'); chip.textContent = '';
+    }
   }
-  function syncStress(value, instant) {
+  function flashDelta(delta) {
+    clearStressDelta();
+    const chip = $(state.screen === 'mini' ? 'mini-stress-delta' : 'stress-delta');
+    chip.textContent = delta > 0 ? `+${delta}` : `−${Math.abs(delta)}`;
+    chip.className = 'stress-delta ' + (delta > 0 ? 'is-up' : 'is-down');
+    void chip.offsetWidth; chip.classList.add('is-shown');
+  }
+  function syncStress(value, instant, change) {
     if (shownStress === null || instant) {
       cancelAnimationFrame(stressAnim); shownStress = value; paintStress(value); return;
     }
-    if (value === shownStress) return;
     const from = shownStress, delta = value - from, began = performance.now();
-    flashDelta(delta);
+    if (change) flashDelta(change);
     cancelAnimationFrame(stressAnim);
+    if (reducedMotion || delta === 0) { shownStress = value; paintStress(value); return; }
     const step = now => {
       const t = Math.min(1, (now - began) / 900), eased = 1 - Math.pow(1 - t, 3);
       shownStress = from + delta * eased; paintStress(shownStress);
@@ -1898,6 +1941,7 @@
     return '';
   }
   function render(nextState) {
+    if (state.screen !== nextState.screen) clearStressDelta();
     state = nextState;
     if (state.screen !== 'mini') ringLevel = 0;
     const key = state.screen + ':' + state.sequenceId;
@@ -1909,7 +1953,7 @@
       if (!suppressFx && state.history.length === lastHistoryLen + 1) stressEntry = state.history[state.history.length - 1];
       lastHistoryLen = state.history.length;
     }
-    syncStress(state.stress, suppressFx || !stressEntry);
+    syncStress(state.stress, suppressFx || !stressEntry, stressEntry?.actualDelta);
     const inStory = storyScreens.includes(state.screen);
     els.stage.className = 'stage is-' + state.screen;
     document.body.dataset.phase = window.BossArtwork && window.BossArtwork.isMorning(sceneFor(state), state.flags.leftOnTime === false) ? 'morning' : 'evening';
@@ -1955,8 +1999,11 @@
         els.dialogue.classList.remove('is-fresh'); void els.dialogue.offsetWidth; els.dialogue.classList.add('is-fresh');
         els.world.classList.remove('is-focus-cue'); void els.world.offsetWidth; els.world.classList.add('is-focus-cue');
       }
-      const report = state.screen === 'mini-result' ? reportLine(state) : '';
+      const questionChange = state.stage === 'after-question' ? state.history[state.history.length - 1]?.actualDelta : null;
+      const report = questionChange !== null ? `스트레스 ${questionChange > 0 ? '+' + questionChange : '−' + Math.abs(questionChange)}`
+        : state.screen === 'mini-result' ? reportLine(state) : '';
       $('mini-report').hidden = !report; $('mini-report').textContent = report;
+      $('mini-report').dataset.tone = questionChange > 0 ? 'up' : 'down';
       $('mini-guide').hidden = state.screen !== 'mini-ready';
       if (state.screen === 'mini-ready') {
         const c = miniCopy[state.mini.kind];
@@ -1987,12 +2034,12 @@
     if (changed && state.screen === 'ending') { renderEnding(state); 
       if (state.ending.id === 'burial') sound('burialEnd');
       else if (state.flags.leftOnTime !== false) sound('success'); }   // 지각 퇴근은 방금 나쁜 소리가 났으므로 축하음을 얹지 않음
-    if (state.screen === 'dig') renderDig();
-    if (state.screen === 'beer') renderBeer(changed);
     if (art) {
       art.setScene(sceneFor(state), state);
       art.setPaused(state.screen === 'mini' || state.paused || document.hidden || !windowFocused);
     }
+    if (state.screen === 'dig') renderDig();
+    if (state.screen === 'beer') renderBeer(changed);
     if (changed && state.screen === 'mini' && typeof els.mini.scrollIntoView === 'function') requestAnimationFrame(() => els.mini.scrollIntoView({ block: 'start', behavior: 'auto' }));
     if (activeScreens.includes(state.screen)) persist(true);
     menuStatus();
@@ -2101,6 +2148,25 @@
   $('ending-home-button').addEventListener('click', () => { if (canPlay()) home(); });
   $('case-button').addEventListener('click', () => { if (canPlay() && state.screen === 'title') openDialog(els.cases); });
   $('case-close-button').addEventListener('click', () => closeDialog(els.cases));
+  const caseTabs = [...document.querySelectorAll('[data-case-tab]')];
+  function selectCaseTab(section) {
+    for (const tab of caseTabs) {
+      const selected = tab.dataset.caseTab === section;
+      tab.setAttribute('aria-selected', String(selected)); tab.tabIndex = selected ? 0 : -1;
+    }
+    for (const group of document.querySelectorAll('[data-case-group]')) group.hidden = group.dataset.caseGroup !== section;
+  }
+  caseTabs.forEach((tab, index) => {
+    tab.addEventListener('click', () => selectCaseTab(tab.dataset.caseTab));
+    tab.addEventListener('keydown', event => {
+      const next = event.key === 'ArrowRight' ? (index + 1) % caseTabs.length
+        : event.key === 'ArrowLeft' ? (index + caseTabs.length - 1) % caseTabs.length
+        : event.key === 'Home' ? 0 : event.key === 'End' ? caseTabs.length - 1 : -1;
+      if (next < 0) return;
+      event.preventDefault(); selectCaseTab(caseTabs[next].dataset.caseTab); caseTabs[next].focus();
+    });
+  });
+
   document.querySelectorAll('[data-case]').forEach(button => button.addEventListener('click', () => {
     if (!hasFocus() || !els.cases.open || els.confirm.open) return; const id = button.dataset.case; closeDialog(els.cases);
     const action = () => { pendingMini = null; digCount = 0; beerCount = 0; reports = {}; saved = null; remove(SAVE_KEY); game.restart(); game.startCase(id); };

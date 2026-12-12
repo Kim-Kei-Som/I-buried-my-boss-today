@@ -1071,20 +1071,12 @@
     lamp(ctx,400,150);
   }
   let pajamaCanvas=null;
-  function pajamaUpper() {
+  function pajamaHead() {
     if(pajamaCanvas) return pajamaCanvas;
-    const canvas=document.createElement('canvas');
-    canvas.width=actorWidth*textureDensity; canvas.height=25*textureDensity;
-    const ctx=canvas.getContext('2d'), scale=textureDensity;
+    const canvas=document.createElement('canvas'), scale=textureDensity;
+    canvas.width=actorWidth*scale; canvas.height=17*scale;
+    const ctx=canvas.getContext('2d'), slot=walkCycles.player[0];
     ctx.imageSmoothingEnabled=false;
-    poly(ctx,[[11,17],[20,17],[23,22],[22,25],[9,25],[9,20]].map(([x,y])=>[x*scale,y*scale]),outline);
-    rect(ctx,10*scale,18*scale,11*scale,7*scale,'#9bbbe8');
-    rect(ctx,10*scale,18*scale,2*scale,7*scale,'#c3d9f7');
-    rect(ctx,20*scale,19*scale,2*scale,6*scale,'#6f93c6');
-    for(const x of [13,17]) rect(ctx,x*scale,20*scale,scale,5*scale,'#e3efff');
-    rect(ctx,14*scale,17*scale,6*scale,2*scale,'#d6e6fb');
-    rect(ctx,16*scale,15*scale,4*scale,3*scale,'#ffd8b4');
-    const slot=walkCycles.player[0];
     ctx.drawImage(actorSheet,(slot%8)*actorWidth*scale,(Math.floor(slot/8)*actorHeight+5)*scale,
       canvas.width,17*scale,0,0,canvas.width,17*scale);
     pajamaCanvas=canvas;
@@ -1109,54 +1101,69 @@
     ctx.restore();
   }
   function pajamaSeated(ctx,beer) {
-    const seatY=118, progress=beer.progress;
+    const progress=beer.progress;
     const lift=progress<0?0:progress<.3?unit(progress/.3):progress<.65?1:unit((1-progress)/.35);
     const ease=lift*lift*(3-2*lift);
     const finished=beer.count>=10&&progress<0;
     const swallowed=beer.count+(progress<0?0:unit((progress-.4)/.2));
     const remaining=1-swallowed/10;
-    poly(ctx,[[249,112],[270,113],[266,128],[244,132],[233,129],[231,119]],outline);
-    poly(ctx,[[249,115],[267,116],[263,125],[244,128],[235,126],[235,121]],'#7b9dce');
-    rect(ctx,239,118,23,3,'#acc8ed');
-    poly(ctx,[[234,123],[247,124],[245,152],[233,152],[230,132]],outline);
-    poly(ctx,[[234,126],[244,127],[242,148],[235,148],[233,133]],'#85a8d8');
-    rect(ctx,235,129,2,17,'#bfd6f4');
-    poly(ctx,[[249,124],[260,125],[258,151],[247,151]],outline);
-    poly(ctx,[[251,127],[257,128],[255,148],[250,148]],'#6b8dbd');
-    rect(ctx,225,148,19,7,'#48435d'); rect(ctx,226,148,16,2,'#bfb1c8');
-    rect(ctx,243,148,17,7,'#48435d'); rect(ctx,245,148,13,2,'#bfb1c8');
-    rect(ctx,225,154,19,2,'#27283c'); rect(ctx,243,154,17,2,'#27283c');
+    shadow(ctx,246,156,45);
+    poly(ctx,[[254,121],[269,123],[264,132],[254,133],[245,129],[245,124]],outline);
+    poly(ctx,[[255,124],[266,125],[261,130],[253,130],[248,128],[248,125]],'#7296c8');
+    poly(ctx,[[251,129],[262,129],[260,149],[250,149]],outline);
+    poly(ctx,[[253,131],[259,132],[257,146],[252,146]],'#769aca');
+    rect(ctx,253,133,2,12,'#a7c6eb');
+    poly(ctx,[[249,119],[265,122],[259,130],[241,133],[231,130],[231,124]],outline);
+    poly(ctx,[[249,122],[262,124],[257,127],[241,130],[234,128],[234,125]],'#97b8e2');
+    rect(ctx,238,124,16,2,'#bdd5f1');
+    poly(ctx,[[231,128],[244,129],[242,150],[231,150],[229,136]],outline);
+    poly(ctx,[[233,131],[241,132],[239,147],[233,147],[232,136]],'#8bacd7');
+    rect(ctx,233,134,2,12,'#bfd5ee');
+    poly(ctx,[[246,148],[259,148],[260,152],[257,155],[242,155],[242,151]],outline);
+    poly(ctx,[[247,149],[257,149],[257,151],[245,152],[244,153],[242,152]],'#a799b6');
+    poly(ctx,[[231,148],[241,148],[242,153],[238,157],[221,157],[221,153]],outline);
+    poly(ctx,[[231,149],[238,149],[240,152],[236,154],[223,154],[225,152]],'#c0b1ca');
+    rect(ctx,223,155,15,1,'#756783');
+    poly(ctx,[[252,101],[267,101],[277,108],[272,124],[257,127],[245,122],[245,109]],outline);
+    poly(ctx,[[253,104],[266,104],[274,109],[269,121],[258,124],[248,120],[248,110]],'#9fbfe7');
+    poly(ctx,[[267,105],[274,110],[269,121],[265,122]],'#7899c9');
+    rect(ctx,250,109,2,10,'#c4dbf4');
+    rect(ctx,259,108,1,14,'#d6e7f8');
+    for(const y of [111,116,121]) rect(ctx,261,y,1,1,'#6788b3');
+    poly(ctx,[[256,100],[266,100],[264,106],[260,108],[255,104]],'#d8e9fa');
+    rect(ctx,258,98,7,6,'#ffd8b4');
+    rect(ctx,258,101,6,2,'#e9b18f');
     ctx.save(); ctx.imageSmoothingEnabled=false;
-    ctx.translate(264,seatY+3); ctx.rotate(finished?.08:ease*.045); ctx.scale(-1,1);
-    ctx.drawImage(pajamaUpper(),-actorWidth*1.2,-60,actorWidth*2.4,60);
+    ctx.translate(264,102); ctx.scale(-1,1);
+    ctx.drawImage(pajamaHead(),-35.2,-37.4,70.4,37.4);
     ctx.restore();
+    const elbow={x:270-ease*3,y:121-ease*2};
+    const shoulder={x:271,y:108};
+    const tilt=.58*ease, cosine=Math.cos(tilt), sine=Math.sin(tilt);
+    const mouthX=257, mouthY=98;
+    const cupX=246+(mouthX-6*cosine-18*sine-246)*ease;
+    const cupY=132+(mouthY-6*sine+18*cosine-132)*ease;
+    const hand=finished?{x:254,y:125}:{x:cupX+7*cosine+6*sine,y:cupY+7*sine-6*cosine};
+    const sleeve=(from,to,width,color)=>{
+      const dx=to.x-from.x,dy=to.y-from.y,length=Math.hypot(dx,dy)||1;
+      const nx=-dy/length*width/2,ny=dx/length*width/2;
+      poly(ctx,[[from.x+nx,from.y+ny],[to.x+nx,to.y+ny],[to.x-nx,to.y-ny],[from.x-nx,from.y-ny]],color);
+    };
+    sleeve(shoulder,elbow,10,outline);
+    sleeve(shoulder,elbow,6,'#b0ccef');
+    sleeve(elbow,hand,9,outline);
+    sleeve(elbow,hand,5,'#a7c5e9');
     if(finished) {
-      poly(ctx,[[270,108],[277,110],[271,122],[255,126],[253,119],[265,117]],outline);
-      poly(ctx,[[271,110],[275,111],[268,120],[257,123],[256,120],[267,117]],'#9bbbe8');
-      rect(ctx,250,120,8,5,'#ffd8b4');
+      rect(ctx,hand.x-3,hand.y-2,7,5,'#ffd8b4');
       beerGlass(ctx,366,128,0);
-      rect(ctx,365,109,2,1,'#fff0c9');
       return;
     }
-    const tilt=.65*ease, cosine=Math.cos(tilt), sine=Math.sin(tilt);
-    const mouthX=256, mouthY=97;
-    const cupX=240+(mouthX-6*cosine-18*sine-240)*ease;
-    const cupY=131+(mouthY-6*sine+18*cosine-131)*ease;
-    const handX=cupX+7*cosine+6*sine;
-    const handY=cupY+7*sine-6*cosine;
-    poly(ctx,[[270,105],[278,109],[267,124],[259,122]],outline);
-    poly(ctx,[[271,108],[275,110],[265,121],[261,120]],'#9bbbe8');
-    poly(ctx,[[260,118],[handX-3,handY-3],[handX+4,handY+2],[264,126]],outline);
-    poly(ctx,[[261,120],[handX-1,handY-1],[handX+2,handY+1],[263,123]],'#9bbbe8');
     beerGlass(ctx,cupX,cupY,remaining,tilt);
-    rect(ctx,handX-2,handY-2,6,6,'#ffd8b4');
-    rect(ctx,handX-2,handY+3,6,1,'#e9ae8a');
+    rect(ctx,hand.x-2,hand.y-2,6,6,'#ffd8b4');
+    rect(ctx,hand.x-2,hand.y+3,6,1,'#e9ae8a');
     if(progress>=.32&&progress<.7) {
       const bubble=unit((progress-.32)/.38);
-      for(let index=0;index<3;index++) {
-        const x=239+index*5, y=91-index%2*3-bubble*9;
-        rect(ctx,x,y,2,2,index%2?'#ffe5a1':'#fff2d6');
-      }
+      for(let index=0;index<3;index++) rect(ctx,242+index*4,91-index%2*3-bubble*8,1,2,index%2?'#ffe5a1':'#fff2d6');
     }
   }
   function staticScene(name, night) {
@@ -1333,6 +1340,7 @@
       const flick=.07+.05*Math.sin(t*23)+.03*Math.sin(t*7.3); rect(ctx,31,65,96,48,'rgba(200,225,255,'+flick.toFixed(3)+')');
       ctx.restore();
       pajamaSeated(ctx,beer);
+      if(data.called) incomingPhone(ctx);
       for(let i=0;i<7;i++) rect(ctx,150+rnd(i+9)*240,(i*17+t*5)%100+20,1,1,'#ffe2b091');
     } else if(name==='home'){
       const distance=Math.min(51,t*27);
@@ -1389,6 +1397,18 @@
     }
   }
 
+  function incomingPhone(ctx) {
+    ctx.save(); ctx.translate(357,119); ctx.rotate(-.1);
+    rect(ctx,-8,-25,17,27,outline); rect(ctx,-6,-23,13,23,'#d8bbd2');
+    rect(ctx,-5,-21,11,17,'#cd749e'); rect(ctx,-2,-23,5,1,'#58435f');
+    rect(ctx,-2,-3,5,2,'#fff0da');
+    pixels(ctx,-3,-17,['11.11','11111','.111.','..1..'],{1:'#fff0df'},1.5);
+    ctx.restore();
+    for(const direction of [-1,1]) {
+      rect(ctx,357+direction*17,94,2,9,'#f5bacb');
+      rect(ctx,357+direction*21,97,2,5,'#f5bacb');
+    }
+  }
   function endingScene(ending, options={}) {
     const canvas=document.createElement('canvas');
     canvas.width=W; canvas.height=H;
@@ -1397,21 +1417,7 @@
     const burial=ending==='burial';
     ctx.drawImage(staticScene(burial?'burial':'beer',Boolean(options.night)),0,0);
     if(burial) paintBurial(ctx,2,burialScoops,-1);
-    else {
-      vision(ctx,'beer',2,{screen:'ending'},-1,0,-1,{count:10,progress:-1});
-      if(ending==='jisoo') {
-        ctx.save(); ctx.translate(357,119); ctx.rotate(-.1);
-        rect(ctx,-8,-25,17,27,outline); rect(ctx,-6,-23,13,23,'#d8bbd2');
-        rect(ctx,-5,-21,11,17,'#cd749e'); rect(ctx,-2,-23,5,1,'#58435f');
-        rect(ctx,-2,-3,5,2,'#fff0da');
-        pixels(ctx,-3,-17,['11.11','11111','.111.','..1..'],{1:'#fff0df'},1.5);
-        ctx.restore();
-        for(const direction of [-1,1]) {
-          rect(ctx,357+direction*17,94,2,9,'#f5bacb');
-          rect(ctx,357+direction*21,97,2,5,'#f5bacb');
-        }
-      }
-    }
+    else vision(ctx,'beer',2,{screen:'ending',called:ending==='jisoo'},-1,0,-1,{count:10,progress:-1});
     return canvas;
   }
 
@@ -1477,7 +1483,7 @@
           const digging=info.screen==='dig';
           const progress=digging&&!reduced&&finishedDigs<requestedDigs?digAge/scoopTime:-1;
           const covered=info.digCompleted?burialScoops:finishedDigs;
-          const beer={count:finishedSips,progress:info.screen==='beer'&&!reduced&&finishedSips<requestedSips?sipAge/sipDuration:-1};
+          const beer={count:info.beerCompleted?10:finishedSips,progress:info.screen==='beer'&&!reduced&&finishedSips<requestedSips?sipAge/sipDuration:-1};
           vision(ctx,info.name,t,info,preview,covered,progress,beer);
           if(info.stage==='burial-blackout') {
             const dark=reduced?.88:.93*unit((age-.42)/1.32);
@@ -1500,7 +1506,8 @@
         }
         info={name,key,screen:state.screen,stage:state.stage,night:state.flags.leftOnTime===false,
           route:state.flags.route,speaker:state.choice?.speaker||state.frame?.speaker,
-          trainWon:state.miniResults.train===true,digCompleted:state.digCompleted};
+          trainWon:state.miniResults.train===true,digCompleted:state.digCompleted,
+          beerCompleted:Boolean(state.beerCompleted),called:Boolean(state.ending?.call)};
       },
       setPreview(value) { preview=value; first=true; },
       setDig(value) {
