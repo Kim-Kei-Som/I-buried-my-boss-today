@@ -107,7 +107,7 @@
     const date = new Date(result.playedAt + 9 * 3600000).toISOString().slice(0, 10).replace(/-/g, '.');
     const ending = buried ? '상사를 묻었다' : result.late ? '퇴근 완료' : '무사 퇴근';
     const caption = buried ? '오늘은 여기까지.' : called ? '내일은 좀 괜찮을지도.' : exhausted ? '퇴근은 퇴근이다.' : '씻고 맥주 한 캔. 오늘도 끝.';
-    const stamp = buried ? '매장 완료' : called ? '지수에게 온 전화' : exhausted ? '간신히 퇴근' : result.stress < 45 ? '무사히 생존' : '오늘도 버텼다';
+    const stamp = buried ? '매장 완료' : called ? '직장 동료와 썸 시작' : exhausted ? '간신히 퇴근' : result.stress < 45 ? '무사히 생존' : '오늘도 버텼다';
     const text = (line, x, y, font, color = ink) => {
       paint.font = font; paint.fillStyle = color; paint.fillText(line, x, y);
     };
@@ -135,7 +135,7 @@
     text(ending, 112, 242, '700 37px "SUIT"', accent);
     paint.save(); paint.translate(gameMatrix ? 660 : 830, 192); paint.rotate(-.1);
     paint.strokeStyle = accent; paint.lineWidth = 3; paint.strokeRect(-126, -30, 252, 64); paint.strokeRect(-121, -25, 242, 54);
-    paint.textAlign = 'center'; text(stamp, 0, 12, '700 30px "SUIT"', accent); paint.restore();
+    paint.textAlign = 'center'; text(stamp, 0, 12, called ? '700 26px "SUIT"' : '700 30px "SUIT"', accent); paint.restore();
     if (gameMatrix) {
       const code = document.createElement('canvas'); drawQr(code, gameMatrix);
       paint.drawImage(code, 840, 115, 128, 128);

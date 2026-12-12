@@ -1271,3 +1271,14 @@ body { overflow:hidden; }
 @media (prefers-reduced-motion:reduce) {
   #dig-hint,.beer-hint,.is-beer .world-frame::after,.is-dig .world-frame::after { animation:none; }
 }
+.is-ending .world-view,.is-dig .world-view,.is-beer .world-view { flex:1 1 40%; min-height:min(180px,40%); }
+.is-ending .ending-screen,.is-dig .dig-screen,.is-beer .beer-screen { max-height:60%; }
+.is-ending .world-cover,.is-dig .world-cover,.is-beer .world-cover {
+  --cw:min(100cqw,200cqh); width:var(--cw); height:calc(var(--cw) / 2);
+  left:50%; top:50%; transform:translate(-50%,-50%);
+}
+.is-ending .world-frame,.is-dig .world-frame,.is-beer .world-frame { background:#211c30; }
+.world-choice:hover,.world-choice:focus-visible { border-color:transparent; background:transparent; }
+.world-choice.is-preview { border:2px solid #ffe1a6; background:#ffd99b18; }
+.world-choice span,.world-choice:hover span,.world-choice:focus-visible span { color:#ffe0ac; background:#372a41; }
+.world-choice.is-preview span { color:#35273b; background:#ffe1a6; }

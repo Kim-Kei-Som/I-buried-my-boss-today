@@ -42,7 +42,7 @@
       { bounds:[30,32,14,36], marker:[154,69] }
     ],
     help: [
-      { bounds:[50,34,13,31], marker:[232,75] },
+      { bounds:[49,26,14,38], marker:[232,75] },
       { bounds:[32,35,14,36], marker:[161,73] }
     ]
   };
@@ -1499,7 +1499,8 @@
       setScene(name,state) {
         if (!scenes.includes(name)) name='work';
         const key=name+':'+state.sequenceId;
-        if(key!==info.key){
+        const changed=key!==info.key;
+        if(changed){
           age=0; preview=-1; first=true;
           if(name!=='burial') { requestedDigs=0; finishedDigs=0; digAge=0; }
           if(name!=='beer') { requestedSips=0; finishedSips=0; sipAge=0; }
@@ -1508,6 +1509,7 @@
           route:state.flags.route,speaker:state.choice?.speaker||state.frame?.speaker,
           trainWon:state.miniResults.train===true,digCompleted:state.digCompleted,
           beerCompleted:Boolean(state.beerCompleted),called:Boolean(state.ending?.call)};
+        if(changed&&typeof painter.redraw==='function') painter.redraw();
       },
       setPreview(value) { preview=value; first=true; },
       setDig(value) {

@@ -15,7 +15,7 @@
   const PRE_BLACKOUT_VERSION = 8;
   const PRE_RECEIPT_VERSION = 7;
   const PRE_WAIT_VERSION = 6;
-  const CASES = ['alarm', 'elevator', 'train', 'question', 'typing', 'typing-unasked', 'help', 'revision', 'revision-extreme', 'escape', 'escape-edge', 'beer', 'beer-jisoo', 'burial'];
+  const CASES = ['alarm', 'elevator', 'train', 'question', 'typing', 'help', 'revision', 'escape'];
   const REVISION_EXTRA_ERRORS = 9;
   const REVISION_ASKED_ERRORS = 6;
   const KINDS = ['alarm', 'train', 'typing', 'revision', 'escape'];
@@ -313,11 +313,11 @@
       } else if (id === 'train') {
         storyState.stress = 50; storyState.assumedFlags = ['route'];
         storyState.caseNote = '회사 도착할 때까지만 앉아서 가자.'; enterMini('train');
-      } else if (id === 'typing' || id === 'typing-unasked') {
-        storyState.stress = 40; storyState.flags.asked = id === 'typing'; storyState.assumedFlags = ['route', 'asked', 'train'];
-        storyState.caseNote = storyState.flags.asked ? '기준도 확인했으니 이제 쓰기만 하면 된다.' : '일단 내 판단대로 해보자. 수정할 일 없겠지.'; enterMini('typing');
-      } else if (id === 'revision' || id === 'revision-extreme') {
-        storyState.stress = 55; storyState.flags.asked = id === 'revision'; storyState.flags.helped = false;
+      } else if (id === 'typing') {
+        storyState.stress = 40; storyState.flags.asked = true; storyState.assumedFlags = ['route', 'asked', 'train'];
+        storyState.caseNote = '기준도 확인했으니 이제 쓰기만 하면 된다.'; enterMini('typing');
+      } else if (id === 'revision') {
+        storyState.stress = 55; storyState.flags.asked = true; storyState.flags.helped = false;
         storyState.assumedFlags = ['route', 'asked', 'helped', 'train', 'typing'];
         storyState.caseNote = storyState.flags.asked ? '오전에 기준을 물어봤다. 바뀐 값만 찾으면 된다.' : '아침에 안 물어봤더니 기준부터 틀렸다. 전부 다시 봐야 한다.';
         enterMini('revision');
@@ -326,17 +326,8 @@
         storyState.flags.asked = id === 'help' ? true : null;
         storyState.assumedFlags = id === 'elevator' ? ['alarm'] : id === 'question' ? ['alarm', 'route', 'train'] : ['alarm', 'route', 'train', 'asked', 'typing'];
         enterChoice(id);
-      } else if (id === 'beer' || id === 'beer-jisoo' || id === 'burial') {
-        storyState.stress = id === 'burial' ? 100 : 35;
-        storyState.flags.helped = id === 'beer-jisoo';
-        storyState.flags.leftOnTime = true;
-        storyState.assumedFlags = ['alarm', 'route', 'asked', 'helped', 'train', 'typing', 'revision', 'escape'];
-        if (id === 'burial') {
-          storyState.ending = makeEnding(storyState, 'burial');
-          moved('ending', 'ending-burial', null, '18:00', '오늘의 결말');
-        } else finishEnding('safe');
       } else {
-        storyState.stress = id === 'escape-edge' ? 95 : 60;
+        storyState.stress = 60;
         storyState.flags.asked = true; storyState.flags.helped = false;
         storyState.assumedFlags = ['route', 'asked', 'helped', 'train', 'typing', 'revision'];
         storyState.caseNote = '보낼 건 다 보냈다. 부장님 오기 전에 나가자.'; enterMini('escape');
@@ -532,7 +523,8 @@
     return model;
   }
   function bossAt(elapsedMs) {
-    return { x: 414 + Math.sin(elapsedMs / 950) * 36, y: 230, r: 20 };
+    // 왼쪽 순찰 끝점이 복사기 충돌 영역에 들어가지 않게 한다.
+    return { x: Math.max(382, 414 + Math.sin(elapsedMs / 950) * 36), y: 230, r: 20 };
   }
   function circleRect(point, radius, rect) {
     const x = clamp(point.x, rect.x, rect.x + rect.w), y = clamp(point.y, rect.y, rect.y + rect.h);
@@ -733,7 +725,7 @@
         if (index < 0 || index > 7) return false;
         const seat = vacantAt();
         if (seat && seat.slot === index) { setMessage('앉았다. 살겠다.'); return finish(true); }
-        model.wrongClicks += 1; onFeedback('penalty', { ms: PENALTY_MS }); setMessage('아직 앉아 있잖아! −2초'); addTime(PENALTY_MS);
+        model.wrongClicks += 1; onFeedback('penalty', { ms: PENALTY_MS }); setMessage('아직 앉아 있잖아! 남은 시간 2초 감소'); addTime(PENALTY_MS);
       } else if (kind === 'alarm') {
         if (index !== 1 && index !== 2) return false;
         const pointer = alarmPointer(point);
@@ -763,7 +755,7 @@
         } else {
           if (model.wrongSlots.includes(index)) return false;
           model.wrongSlots.push(index); model.wrongClicks += 1; onFeedback('penalty', { ms: PENALTY_MS });
-          setMessage('여긴 맞는데… −2초'); addTime(PENALTY_MS);
+          setMessage('여긴 맞는데… 남은 시간 2초 감소'); addTime(PENALTY_MS);
         }
       } else return false;
       render(); publish(); return true;
@@ -915,7 +907,7 @@
           </div>
           <footer class="mini-feedback">
             <p class="mini-live" role="status" aria-live="polite"></p>
-            <p class="mini-instruction">빈자리를 클릭해 앉기 · 잘못 누르면 −2초</p>
+            <p class="mini-instruction">빈자리를 클릭해 앉기 · 잘못 누르면 남은 시간 2초 감소</p>
           </footer>`;
         const grid = query('.mini-seat-grid');
         seatButtons = window.BossArtwork.seats.map(({ x, y, w, h }, i) => {
@@ -1076,7 +1068,7 @@
           </section>
           <footer class="mini-feedback">
             <p class="mini-live" role="status" aria-live="polite"></p>
-            <p class="mini-instruction">틀린 줄 클릭 · 잘못 누르면 −2초</p>
+            <p class="mini-instruction">틀린 줄 클릭 · 잘못 누르면 남은 시간 2초 감소</p>
           </footer>`;
         const columns = root.querySelectorAll('.revision-rows');
         cellButtons = model.cells.map((cell, i) => {
@@ -1295,7 +1287,10 @@
         if (kind === 'escape') {
           const b = s.boss;
           if (!b || !Number.isFinite(b.x) || !Number.isFinite(b.y)) s.boss = { x: bossAt(s.elapsedMs).x, y: bossAt(s.elapsedMs).y, alert: false, lostMs: 0, spotted: 0 };
-          else s.boss = { x: b.x, y: b.y, alert: !!b.alert, lostMs: Number.isFinite(b.lostMs) ? b.lostMs : 0, spotted: Number.isInteger(b.spotted) ? b.spotted : 0 };
+          else {
+            const position = bossBlocked(b) ? bossAt(s.elapsedMs) : b;
+            s.boss = { x: position.x, y: position.y, alert: !!b.alert, lostMs: Number.isFinite(b.lostMs) ? b.lostMs : 0, spotted: Number.isInteger(b.spotted) ? b.spotted : 0 };
+          }
           const g = s.manager;
           if (!g || !Number.isFinite(g.x) || !Number.isFinite(g.y)) s.manager = { x: managerAt(s.elapsedMs).x, y: managerAt(s.elapsedMs).y, alert: false, lostMs: 0, spotted: 0 };
           else s.manager = { x: g.x, y: g.y, alert: !!g.alert, lostMs: Number.isFinite(g.lostMs) ? g.lostMs : 0, spotted: Number.isInteger(g.spotted) ? g.spotted : 0 };
@@ -1332,9 +1327,9 @@
   const kinds = ['alarm', 'train', 'typing', 'revision', 'escape'];
   const miniCopy = {
     alarm: { title: '잠 깨기', context: '월요일 아침', controls: '7초', input: '마우스 클릭', guide: '캐릭터를 눌러 잠 깨우기', note: '‘5분만 더’가 뜨면 피해 누르세요.', start: '일어나기', timer: '남은 시간' },
-    train: { title: '빈자리 사수', context: '출근길', controls: '15초', input: '마우스 클릭', guide: '빈자리가 생기면 바로 앉기', note: '잘못 누르면 −2초', start: '자리 잡기', timer: '도착까지' },
+    train: { title: '빈자리 사수', context: '출근길', controls: '15초', input: '마우스 클릭', guide: '빈자리가 생기면 바로 앉기', note: '잘못 누르면 남은 시간 2초 감소', start: '자리 잡기', timer: '도착까지' },
     typing: { title: '자료 작성', context: '오전 업무', controls: '30초', input: '키보드 입력', guide: '예시 문장 그대로, 세 번 전송하기', note: '다 썼으면 Enter · 띄어쓰기와 마침표도 그대로', start: '작성 시작', timer: '제출까지' },
-    revision: { title: '자료 수정', context: '오후 업무', controls: '15초', input: '마우스 클릭', guide: '기준표와 다른 값 찾아 고치기', note: '잘못 누르면 −2초', start: '수정 시작', timer: '마감까지' },
+    revision: { title: '자료 수정', context: '오후 업무', controls: '15초', input: '마우스 클릭', guide: '기준표와 다른 값 찾아 고치기', note: '잘못 누르면 남은 시간 2초 감소', start: '수정 시작', timer: '마감까지' },
     escape: { title: '칼퇴 작전', context: '퇴근 직전', controls: '20초', input: '방향키 / WASD', guide: '들키지 않고 오른쪽 위 출구까지', note: '가구에 부딪히면 처음부터 · 잡히면 실패', start: '퇴근하기', timer: '6시까지' }
   };
   const els = {
@@ -1669,11 +1664,14 @@
   }
   function sceneFor(s) {
     if (s.screen === 'title' || s.screen === 'receipt') return s.screen;
-    if (s.screen === 'ending') return s.ending.id === 'safe' && s.beerCompleted ? 'beer' : s.ending.scene || s.ending.id;
     if (s.screen === 'dig') return 'burial';
     if (s.screen === 'beer') return 'beer';
-    if (s.screen === 'mini') return ({ alarm: 'home', train: 'train', typing: 'work', revision: 'revision', escape: 'last' })[s.mini.kind];
-    return (s.choice && s.choice.scene) || (s.frame && s.frame.scene) || 'work';
+    if (s.screen === 'ending') return s.ending.id === 'burial' ? 'burial' : s.beerCompleted ? 'beer' : 'safe';
+    if (s.screen === 'choice') return { elevator: 'elevator', question: 'work', help: 'coworker' }[s.choice.id];
+    if (['mini-ready', 'mini', 'mini-result'].includes(s.screen)) return { alarm: 'home', train: 'train', typing: 'work', revision: 'revision', escape: 'last' }[s.mini.kind];
+    const storyScenes = { home: 'home', 'wait-elevator': 'elevator', 'after-elevator': s.flags.route === 'taxi' ? 'taxi' : 'elevator',
+      'after-question': 'work', 'limit-question': 'work', 'after-help': 'coworker', 'coffee-offer': 'coffee', 'after-coffee': 'coffee' };
+    return storyScenes[s.stage] || s.frame?.scene || 'work';
   }
   function renderProp(frame) {
     els.prop.replaceChildren(); els.prop.hidden = true;
@@ -1695,13 +1693,19 @@
     worldOptions.replaceChildren();
     if (!choice) return;
     const targets = window.BossArtwork.choiceTargets?.[choice.id];
+    let previewIndex = -1;
+    const showPreview = index => {
+      previewIndex = index;
+      for (const [position, hotspot] of [...worldOptions.children].entries()) hotspot.classList.toggle('is-preview', position === index);
+      art?.setPreview(index);
+    };
     choice.options.forEach((option, index) => {
       const button = document.createElement('button'); button.type = 'button'; button.className = 'choice-button';
       const marker = document.createElement('span'); marker.className = 'choice-mark'; marker.textContent = index === 0 ? 'A' : 'B'; marker.setAttribute('aria-hidden', 'true');
       const copy = document.createElement('span'), label = document.createElement('span'); label.className = 'choice-label'; label.textContent = option.label; copy.append(label);
       button.append(marker, copy);
-      const preview = () => { if (canPlay()) { art?.setPreview(index); worldOptions.children[index]?.classList.add('is-preview'); } };
-      const clearPreview = () => { art?.setPreview(-1); worldOptions.children[index]?.classList.remove('is-preview'); };
+      const preview = () => { if (canPlay()) showPreview(index); };
+      const clearPreview = () => { if (previewIndex === index) showPreview(-1); };
       const bindChoice = element => {
         element.addEventListener('pointerenter', preview);
         element.addEventListener('pointerleave', clearPreview);
@@ -1730,7 +1734,7 @@
   }
   function showPenalty(ms = 2000) {
     const chip = $('timer-penalty'), box = chip.closest('.timer');
-    chip.textContent = `−${ms / 1000}초`;
+    chip.textContent = `${ms / 1000}초 감소`;
     chip.classList.remove('is-shown'); box.classList.remove('is-hit'); void chip.offsetWidth;
     chip.classList.add('is-shown'); box.classList.add('is-hit');
     clearTimeout(showPenalty.timer); showPenalty.timer = setTimeout(() => box.classList.remove('is-hit'), 600);
@@ -1959,6 +1963,7 @@
     document.body.dataset.phase = window.BossArtwork && window.BossArtwork.isMorning(sceneFor(state), state.flags.leftOnTime === false) ? 'morning' : 'evening';
     els.stage.classList.toggle('is-paused', state.paused);
     els.stage.dataset.condition = state.condition ? state.condition.level : 'calm';
+    els.world.dataset.scene = sceneFor(state);
     els.stage.dataset.late = String(state.screen === 'ending' && state.flags.leftOnTime === false);
     if (stressEntry && stressEntry.actualDelta > 0) stressFog(stressEntry.actualDelta);
     els.title.hidden = state.screen !== 'title'; els.dialogue.hidden = !inStory; els.ending.hidden = state.screen !== 'ending';
