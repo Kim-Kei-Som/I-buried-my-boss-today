@@ -1,42 +1,30 @@
-/*
-나는 오늘 상사를 묻었다 — p5 웹 에디터용
-index.html, style.css와 이미지·글꼴을 함께 넣어 실행합니다.
-Ctrl+F 또는 Cmd+F로 아래 구역 제목을 검색하면 해당 부분을 찾을 수 있습니다.
-1. 이야기·스트레스·엔딩
-2. 미니게임·타자 문장·난이도
-3. 공간과 캐릭터는 world.js에서 그립니다.
-4. 화면·버튼·저장
-*/
-
-
-/* 1. 이야기·스트레스·엔딩 */
 ;
-/* 선택과 스트레스만 계산합니다. 화면·타이머·실제 입력은 화면 모듈이 맡습니다. */
 (function (root, factory) {
   'use strict';
-  var api = factory();
+  const api = factory();
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (root) root.BossStory = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
-  var VERSION = 12;
-  var BEFORE_ALARM = 11;
-  var BEFORE_RECEIPT_MOVE = 10;
-  var BEFORE_FLOW_UPDATE = 9;
-  var PRE_BLACKOUT_VERSION = 8;
-  var PRE_RECEIPT_VERSION = 7;
-  var PRE_WAIT_VERSION = 6;
-  var CASES = ['alarm', 'train', 'typing', 'revision', 'revision-extreme', 'escape'];
-  var REVISION_EXTRA_ERRORS = 8;
-  var REVISION_ASKED_ERRORS = 8;
-  var KINDS = ['alarm', 'train', 'typing', 'revision', 'escape'];
-  var clone = function (v) { return JSON.parse(JSON.stringify(v)); };
-  var clamp = function (v) { return Math.max(0, Math.min(100, v)); };
+  const VERSION = 12;
+  const BEFORE_ALARM = 11;
+  const BEFORE_RECEIPT_MOVE = 10;
+  const BEFORE_FLOW_UPDATE = 9;
+  const PRE_BLACKOUT_VERSION = 8;
+  const PRE_RECEIPT_VERSION = 7;
+  const PRE_WAIT_VERSION = 6;
+  const CASES = ['alarm', 'train', 'typing', 'revision', 'revision-extreme', 'escape'];
+  const REVISION_EXTRA_ERRORS = 8;
+  const REVISION_ASKED_ERRORS = 8;
+  const KINDS = ['alarm', 'train', 'typing', 'revision', 'escape'];
+  const clone = value => JSON.parse(JSON.stringify(value));
+  const clamp = stress => Math.max(0, Math.min(100, stress));
   function seedNumber(value) {
     if (Number.isInteger(value)) return value >>> 0;
-    var word = String(value === undefined ? Date.now() + ':' + Math.random() : value), hash = 2166136261;
-    for (var i = 0; i < word.length; i++) hash = Math.imul(hash ^ word.charCodeAt(i), 16777619);
-    return hash >>> 0;
+    const seedText = String(value === undefined ? Date.now() + ':' + Math.random() : value);
+    let seedHash = 2166136261;
+    for (let index = 0; index < seedText.length; index++) seedHash = Math.imul(seedHash ^ seedText.charCodeAt(index), 16777619);
+    return seedHash >>> 0;
   }
   function frame(scene, speaker, text, extra) {
     return Object.assign({ scene: scene, speaker: speaker, text: text, motion: 'still', effect: 'none', tone: 'calm' }, extra || {});
@@ -51,357 +39,352 @@ Ctrl+F 또는 Cmd+F로 아래 구역 제목을 검색하면 해당 부분을 찾
   }
   function condition(stress) {
     if (stress >= 81) return { level: 'edge', line: '한마디만 더 하면 진짜…' };
-    if (stress >= 61) return { level: 'tired', line: '어깨가 굳었다. 아직 할 일은 남았는데.' };
-    return { level: 'calm', line: '이 정도면 아직 괜찮지.' };
+    if (stress >= 61) return { level: 'tired', line: '아… 슬슬 짜증 나는데.' };
+    return { level: 'calm', line: '아직은 괜찮아.' };
   }
-  function getChoice(s) {
-    if (s.stage === 'elevator') return {
+  function getChoice(storyState) {
+    if (storyState.stage === 'elevator') return {
       id: 'elevator', title: '아직도 1층', scene: 'elevator', speaker: '나',
-      prompt: '분명 아까도 1층이었는데.\n이대로 기다릴까, 그냥 뛰어 내려갈까?',
+      prompt: '아까부터 계속 1층이네.\n이러다 지각하겠는데.',
       options: [
-        { label: '조금만 더 기다린다.', detail: '엘리베이터 앞에 그대로 선다.' },
-        { label: '계단으로 뛰어 내려간다.', detail: '비상문을 밀고 계단으로 향한다.' }
+        { label: '조금 더 기다린다' },
+        { label: '계단으로 뛰어간다' }
       ]
     };
-    if (s.stage === 'question') return {
-      id: 'question', title: s.flags.route === 'taxi' ? '늦게 앉은 자리' : '자리에 앉자마자', scene: 'work', speaker: '부장',
-      prompt: (s.flags.route === 'taxi' ? '부장이 시계를 한 번 보고 나를 본다.\n' : '') +
-        '“{이름} 씨, 이 자료 오늘 안에 정리해서 보내 줘요.”\n그런데 이 부분은 무슨 기준으로 맞추라는 거지?',
+    if (storyState.stage === 'question') return {
+      id: 'question', title: '정리 기준이 애매한데…', scene: 'work', speaker: '부장',
+      prompt: '{이름} 씨, 이 자료 오늘 안에 정리해서 보내 주세요.',
       options: [
-        { label: '이 부분은 어떤 기준으로 정리하면 될까요?', detail: '헷갈리는 부분을 짚어 물어본다.' },
-        { label: '네. 정리해서 보내겠습니다.', detail: '일단 파일부터 연다.' }
+        { label: '정리 기준을 물어본다' },
+        { label: '내 판단대로 일단 시작한다' }
       ]
     };
     return {
-      id: 'help', title: '옆자리에서 부르는 소리', scene: 'coworker', speaker: '지수',
-      prompt: '메일을 보내려던 참에 지수가 말을 건다.\n“{이름}, 이 자료 잠깐만 같이 봐줄래? 합계가 자꾸 안 맞아.”',
+      id: 'help', title: '지수를 먼저 도와줄까?', scene: 'coworker', speaker: '지수',
+      prompt: '{이름}, 이것 좀 같이 봐줄래?\n합계가 자꾸 안 맞네.',
       options: [
-        { label: '응, 같이 보자.', detail: '의자를 끌어 지수의 화면을 본다.' },
-        { label: '알겠어. 내 것만 마무리하고 볼게.', detail: '대답을 해 두고 하던 업무를 먼저 마무리한다.' }
+        { label: '응. 어디 보자' },
+        { label: '미안. 내 것부터 끝내야 할 것 같아' }
       ]
     };
   }
-  function makeEnding(s, id) {
+  function makeEnding(storyState, id) {
     if (id === 'burial') return {
-      id: 'burial', title: '상사를 묻었다', subtitle: '인내심이 먼저 퇴근했습니다.',
-      scene: 'burial', stress: s.stress,
-      text: s.digCompleted ? '삽에 묻은 흙을 툭툭 털었다.\n오늘 처음으로, 부장은 아무 말도 하지 않았다.'
-        : '정신을 차렸을 땐 옥상 화단 앞이었다. 부장은 흙 위에 누운 채 움직이지 않았다.\n그제야 기억났다. 내가 부장을 죽였다.'
+      id: 'burial', title: '상사를 묻었다', subtitle: '오늘은 여기까지.',
+      scene: 'burial', stress: storyState.stress,
+      text: storyState.digCompleted ? '흙을 덮고 삽을 내려놓았다.\n이제야 조용하다.'
+        : '정신을 차리니 옥상 화단이었다.\n내가 부장을 죽였다.'
     };
-    var late = s.flags.leftOnTime === false;
-    var helped = s.history.some(function (e) { return e.type === 'choice' && e.id === 'help' && e.index === 0; });
-    var text = late ? '마지막 메일을 보냈을 땐 사무실이 조용해져 있었다.\n또 늦었네. 그래도 오늘 일은 끝났다.'
-      : '회사 문을 밀고 나왔다. 아직 밖이 밝다.\n오늘은 진짜 제시간에 나왔다.';
-    if (helped) text += late ? '\n지수가 메시지를 보냈다. “고생했어. 조심히 들어가.”' : '\n지수가 손을 흔든다. “내일 보자!”';
-    if (s.beerCompleted) text += '\n집에 와서 마신 맥주 한 캔. 오늘은, 그걸로 충분했다.';
-    var ending = { id: 'safe', title: '무사 퇴근',
-      subtitle: helped ? '오늘 할 일은 끝냈다. 그리고 내일이 조금 기대된다.' : '오늘 할 일은 끝냈다. 내일의 일은 내일 하자.',
-      scene: 'safe', stress: s.stress, text: text };
-    if (helped && s.beerCompleted) {
-      ending.text += '\n그때, 탁자 위 휴대폰이 갑자기 울렸다. 화면에 뜬 이름은 ‘지수’.\n받기도 전에 심장이 먼저 두근거린다.';
-      ending.call = { name: '지수', line: '“저기, 아까 정말 고마웠어. 내일 점심… 같이 먹을래?”' };
-    }
-    return ending;
+    const workedLate = storyState.flags.leftOnTime === false;
+    const helpedJisoo = storyState.history.some(entry => entry.type === 'choice' && entry.id === 'help' && entry.index === 0);
+    let endingText = workedLate ? '결국 야근했네.\n그래도 오늘 일은 끝났다.' : '밖이 아직 밝다.\n얼마 만의 칼퇴냐.';
+    if (storyState.beerCompleted) endingText = helpedJisoo ? '맥주를 따자 전화가 왔다.\n지수다.' : '씻고 맥주 한 캔.\n오늘도 끝.';
+    return {
+      id: 'safe', title: workedLate ? '퇴근 완료' : '무사 퇴근',
+      subtitle: helpedJisoo && storyState.beerCompleted ? '내일은 좀 괜찮을지도.' : '',
+      scene: 'safe', stress: storyState.stress, text: endingText,
+      ...(helpedJisoo && storyState.beerCompleted ? { call: { name: '지수', line: '내일 점심 같이 먹을래?' } } : {})
+    };
   }
 
   function createGame(options) {
     options = options || {};
-    var fixedSeed = options.seed !== undefined, seed = seedNumber(options.seed);
-    var s = initialState(), journal = [], listeners = [];
+    const fixedSeed = options.seed !== undefined;
+    let seed = seedNumber(options.seed);
+    let storyState = initialState(), journal = [], listeners = [];
     function getState() {
-      return clone(Object.assign({}, s, {
-        choice: s.screen === 'choice' ? getChoice(s) : null, condition: condition(s.stress),
-        completedDecisions: s.history.filter(function (e) { return e.type === 'choice'; }).length
+      return clone(Object.assign({}, storyState, {
+        choice: storyState.screen === 'choice' ? getChoice(storyState) : null, condition: condition(storyState.stress),
+        completedDecisions: storyState.history.filter(entry => entry.type === 'choice').length
       }));
     }
-    function emit() { listeners.slice().forEach(function (fn) { fn(getState()); }); }
+    function emit() { listeners.slice().forEach(listener => listener(getState())); }
     function subscribe(fn) {
       if (typeof fn !== 'function') throw new TypeError('상태를 받을 함수를 넣어 주세요.');
       listeners.push(fn);
-      return function () { listeners = listeners.filter(function (item) { return item !== fn; }); };
+      return () => { listeners = listeners.filter(listener => listener !== fn); };
     }
     function moved(screen, stage, currentFrame, clock, chapter, label) {
-      s.screen = screen; s.stage = stage; s.frameIndex = 0; s.frame = currentFrame || null;
-      if (clock) s.clock = clock;
-      if (chapter) s.chapter = chapter;
-      s.actionLabel = label || '계속';
-      s.sequenceCounter += 1; s.sequenceId = 'v' + VERSION + '-' + s.sequenceCounter + '-' + stage;
+      storyState.screen = screen; storyState.stage = stage; storyState.frameIndex = 0; storyState.frame = currentFrame || null;
+      if (clock) storyState.clock = clock;
+      if (chapter) storyState.chapter = chapter;
+      storyState.actionLabel = label || '계속';
+      storyState.sequenceCounter += 1; storyState.sequenceId = 'v' + VERSION + '-' + storyState.sequenceCounter + '-' + stage;
     }
     function event(id, title, delta, extra) {
-      var before = s.stress; s.stress = clamp(before + delta);
-      s.history.push(Object.assign({ type: 'event', id: id, title: title, delta: delta,
-        actualDelta: s.stress - before, stressBefore: before, stressAfter: s.stress }, extra || {}));
+      const previousStress = storyState.stress; storyState.stress = clamp(previousStress + delta);
+      storyState.history.push(Object.assign({ type: 'event', id: id, title: title, delta: delta,
+        actualDelta: storyState.stress - previousStress, stressBefore: previousStress, stressAfter: storyState.stress }, extra || {}));
     }
-    function accepted(command) { journal.push(command); emit(); return true; }
+    function accepted(storyCommand) { journal.push(storyCommand); emit(); return true; }
     function finishEnding(id) {
-      s.mini = null;
-      s.ending = makeEnding(s, id);
-      if (id === 'safe') s.clock = s.flags.leftOnTime === false ? '21:10' : '18:00';
-      if (s.ending.id === 'burial') {
-        var last = s.history[s.history.length - 1];
-        var line = last && last.id === 'question' ? '그것도 질문이라고 해요?'
+      storyState.mini = null;
+      storyState.ending = makeEnding(storyState, id);
+      if (id === 'safe') storyState.clock = storyState.flags.leftOnTime === false ? '21:10' : '18:00';
+      if (storyState.ending.id === 'burial') {
+        const last = storyState.history[storyState.history.length - 1];
+        const line = last && last.id === 'question' ? '그것도 질문이라고 해요?'
           : last && last.id === 'escape' ? '지금 퇴근하려고요?' : '이거 오늘 안에 다시 해 와요.';
-        var scene = last && last.id === 'escape' ? 'last' : last && last.id === 'revision' ? 'revision' : 'work';
+        const scene = last && last.id === 'escape' ? 'last' : last && last.id === 'revision' ? 'revision' : 'work';
         moved('result', 'burial-blackout',
-          frame(scene, '나', (last && last.id === 'question' ? '' : '“' + line + '”\n') + '대답하려고 입을 열었는데 말이 나오지 않았다. 머릿속에서 뭔가 툭 끊겼다.\n그다음은 캄캄하다.',
-            { sfx: 'blackout', tone: 'tense' }), s.clock, '암전', '눈을 뜬다');
+          frame(scene, '나', (last && last.id === 'question' ? '' : '“' + line + '”\n') + '…더는 못 참겠다.\n그 뒤로는 기억이 없다.',
+            { sfx: 'blackout', tone: 'tense' }), storyState.clock, '암전', '눈을 뜬다');
       } else {
-        moved('ending', 'ending-' + s.ending.id, null, s.clock, '오늘의 결말');
+        moved('ending', 'ending-' + storyState.ending.id, null, storyState.clock, '오늘의 결말');
       }
     }
     function showReceipt() {
-      if (s.paused || s.screen !== 'ending' || !s.ending) return false;
-      if (s.ending.id === 'burial' && !s.digCompleted) return false;
-      if (s.ending.id === 'safe' && !s.beerCompleted) return false;
-      moved('receipt', 'stress-receipt', null, s.clock, '오늘의 영수증');
+      if (storyState.paused || storyState.screen !== 'ending' || !storyState.ending) return false;
+      if (storyState.ending.id === 'burial' && !storyState.digCompleted) return false;
+      if (storyState.ending.id === 'safe' && !storyState.beerCompleted) return false;
+      moved('receipt', 'stress-receipt', null, storyState.clock, '오늘의 영수증');
       return accepted(['showReceipt']);
     }
     function reachedLimit() {
-      if (s.stress < 100) return false;
+      if (storyState.stress < 100) return false;
       finishEnding('burial'); return true;
     }
     function enterChoice(id) {
-      s.mini = null; s.act = id === 'elevator' ? 1 : id === 'question' ? 2 : 3;
+      storyState.mini = null; storyState.act = id === 'elevator' ? 1 : id === 'question' ? 2 : 3;
       moved('choice', id, null,
-        id === 'elevator' ? '08:44' : id === 'question' ? (s.flags.route === 'taxi' ? '09:16' : '08:58') : '11:20',
+        id === 'elevator' ? '08:44' : id === 'question' ? (storyState.flags.route === 'taxi' ? '09:16' : '08:58') : '11:20',
         id === 'elevator' ? '출근길' : id === 'question' ? '첫 업무' : '동료의 부탁');
     }
     function enterMini(kind) {
-      var asked = s.flags.asked === true;
-      var config = {
-        alarm: { durationMs: 7000, total: 3, difficulty: 'normal' },
+      const asked = storyState.flags.asked === true;
+      const config = {
+        alarm: { durationMs: 7000, total: 100, difficulty: 'normal' },
         train: { durationMs: 15000, total: 1, opportunities: 6, difficulty: 'hard' },
         typing: { durationMs: 30000, total: 3, difficulty: 'hard' },
         revision: { durationMs: 20000, total: asked ? REVISION_ASKED_ERRORS : REVISION_EXTRA_ERRORS, difficulty: asked ? 'hard' : 'extreme' },
         escape: { durationMs: 20000, total: 1, difficulty: 'hard' }
       }[kind];
-      s.mini = Object.assign({ kind: kind, asked: asked, seed: seedNumber(seed + ':' + kind) }, config);
-      var frames = {
-        alarm: frame('home', '나', '삐삐삐삐— 알람이 울린다.\n이불 속에서 눈이 떠지질 않는다. 일어나야 하는데, 몸이 안 움직인다.', { sfx: 'ring', tone: 'tense' }),
-        train: frame('train', '나', '출발 직전 열차에 몸을 실었다.\n저쪽에 한 자리 비는 것 같은데.', { sfx: 'train' }),
-        typing: frame('work', '나', '자료는 열었고, 보낼 문장도 정해졌다.\n손아, 지금만 좀 빨리 움직여 줘.', { sfx: 'paper' }),
+      storyState.mini = Object.assign({ kind: kind, asked: asked, seed: seedNumber(seed + ':' + kind) }, config);
+      const frames = {
+        alarm: frame('home', '나', '아… 월요일.\n일어나야 하는데 눈이 안 떠진다.', { sfx: 'ring', tone: 'tense' }),
+        train: frame('train', '나', '탔다…!\n저 사람, 다음 역에서 내리려나?', { sfx: 'train' }),
+        typing: frame('work', '나', '좋아. 이것만 쓰고 보내자.\n오타만 내지 말고.', { sfx: 'paper' }),
         revision: frame('revision', '부장', asked
-          ? '“아까 이야기한 기준대로, 달라진 부분만 다시 맞춰 주세요.”\n물어보길 잘했네. 어디를 고칠지는 알겠다.'
-          : '“기준표를 보냈어요. 내 자료에서 값이 다른 곳을 찾아 고쳐 주세요.”', { sfx: 'message', tone: 'tense',
-            message: { from: '부장', text: '표에서 ‘기준’ 열의 값이 맞는 값이에요.' } }),
-        escape: frame('last', '나', '가방은 챙겼다. 출구도 보인다.\n6시 되기 전에 저 문만 나가면 돼.', { sfx: 'door', tone: 'tense' })
+          ? '아까 확인한 기준표 있죠?\n달라진 값만 고쳐서 다시 보내 주세요.'
+          : '이 기준이 아닌데요.\n기준표 다시 보낼 테니 처음부터 확인해 주세요.', { sfx: 'message', tone: 'tense' }),
+        escape: frame('last', '나', '가방 챙겼고… 부장님은 저쪽.\n지금 나가면 된다.', { sfx: 'door', tone: 'tense' })
       };
-      var clocks = { alarm: '08:30', train: '08:50', typing: '09:30', revision: '16:50', escape: '17:59:40' };
-      var chapters = { alarm: '아침 알람', train: '출근길 지하철', typing: '첫 자료 작성', revision: '수정 요청', escape: '칼퇴 작전' };
+      const clocks = { alarm: '08:30', train: '08:50', typing: '09:30', revision: '16:50', escape: '17:59:40' };
+      const chapters = { alarm: '아침 알람', train: '출근길 지하철', typing: '첫 자료 작성', revision: '수정 요청', escape: '칼퇴 작전' };
       moved('mini-ready', 'ready-' + kind, frames[kind], clocks[kind], chapters[kind]);
     }
     function start() {
-      if (s.paused || s.screen !== 'title') return false;
-      // 새 하루는 알람 끄기 미니게임으로 시작합니다. (예전 저장본은 skipAlarm으로 옛 흐름을 그대로 다시 재생)
-      if (options.skipAlarm) moved('result', 'home', frame('home', '나', '아직 출근도 안 했는데 퇴근하고 싶다.\n어제도 늦었으니까. 오늘은 꼭 제시간에 나가자.'), '08:42', '집', '출근하기');
+      if (storyState.paused || storyState.screen !== 'title') return false;
+      // 알람 도입 전 저장본은 기존 순서로 복원한다.
+      if (options.skipAlarm) moved('result', 'home', frame('home', '나', '출근도 안 했는데 벌써 피곤하네.\n오늘은 꼭 칼퇴한다.'), '08:42', '집', '출근하기');
       else enterMini('alarm');
       return accepted(['start']);
     }
     function next() {
-      if (s.paused) return false;
-      if (s.screen === 'result') {
-        if (s.stage === 'home') enterChoice('elevator');
-        else if (s.stage === 'wait-elevator') {
+      if (storyState.paused) return false;
+      if (storyState.screen === 'result') {
+        if (storyState.stage === 'home') enterChoice('elevator');
+        else if (storyState.stage === 'wait-elevator') {
           moved('result', 'after-elevator',
-            frame('taxi', '나', '이제야 왔네.\n역에 도착했을 땐 열차가 떠난 뒤였다. 택시까지 탔지만 결국 늦었다.', { sfx: 'door', tone: 'tense' }),
+            frame('taxi', '나', '열차도 놓치고, 택시까지 탔는데…\n결국 지각이네.', { sfx: 'door', tone: 'tense' }),
             '09:16', '출근길', '회사로 들어간다');
-        } else if (s.stage === 'after-elevator') {
-          if (s.flags.route === 'taxi') enterChoice('question'); else enterMini('train');
-        } else if (s.stage === 'limit-question') finishEnding('burial');
-        else if (s.stage === 'after-question') enterMini('typing');
-        else if (s.stage === 'after-help') enterMini('revision');
-        else if (s.stage === 'coffee-offer') {
+        } else if (storyState.stage === 'after-elevator') {
+          if (storyState.flags.route === 'taxi') enterChoice('question'); else enterMini('train');
+        } else if (storyState.stage === 'limit-question') finishEnding('burial');
+        else if (storyState.stage === 'after-question') enterMini('typing');
+        else if (storyState.stage === 'after-help') enterMini('revision');
+        else if (storyState.stage === 'coffee-offer') {
           event('coffee', '지수가 사 온 커피', -30);
-          moved('result', 'after-coffee', frame('coffee', '나', '따뜻한 컵을 받았다. 지수와 손끝이 살짝 스쳤다.\n한 모금 마시니 숨이 돌아온다. 심장은 오히려 조금 빨라졌다.', { sfx: 'coffee' }), '17:30', '동료의 커피');
+          moved('result', 'after-coffee', frame('coffee', '나', '아, 살겠다.\n…근데 왜 이렇게 두근거리지.', { sfx: 'coffee' }), '17:30', '동료의 커피');
         }
-        else if (s.stage === 'after-coffee') enterMini('escape');
-        else if (s.stage === 'burial-blackout') moved('ending', 'ending-burial', null, s.clock, '오늘의 결말');
+        else if (storyState.stage === 'after-coffee') enterMini('escape');
+        else if (storyState.stage === 'burial-blackout') moved('ending', 'ending-burial', null, storyState.clock, '오늘의 결말');
         else return false;
-      } else if (s.screen === 'mini-result') {
-        if (s.stage === 'after-alarm') enterChoice('elevator');
-        else if (s.stage === 'after-train') enterChoice('question');
-        else if (s.stage === 'after-typing') enterChoice('help');
-        else if (s.stage === 'after-revision') {
-          if (s.flags.helped) {
-            s.mini = null;
-            moved('result', 'coffee-offer', frame('coffee', '지수', '“아까 내 거 봐줘서 정말 고마웠어.\n그래서 네 것도 사 왔어.”'), '17:30', '동료의 커피', '커피 마시기');
+      } else if (storyState.screen === 'mini-result') {
+        if (storyState.stage === 'after-alarm') enterChoice('elevator');
+        else if (storyState.stage === 'after-train') enterChoice('question');
+        else if (storyState.stage === 'after-typing') enterChoice('help');
+        else if (storyState.stage === 'after-revision') {
+          if (storyState.flags.helped) {
+            storyState.mini = null;
+            moved('result', 'coffee-offer', frame('coffee', '지수', '아까 고마웠어. 커피 마셔.\n네가 좋아하는 거 맞지?'), '17:30', '동료의 커피', '커피 마시기');
           } else enterMini('escape');
         } else return false;
       } else return false;
       return accepted(['next']);
     }
     function choose(index) {
-      if (s.paused || s.screen !== 'choice' || (index !== 0 && index !== 1)) return false;
-      var choice = getChoice(s), id = choice.id, before = s.stress, delta = 0;
-      // 선택지: 스트레스가 오르는 쪽은 작게(+5~+10), 오르지 않는 쪽은 가볍게 −10
-      if (id === 'elevator') { s.flags.route = index === 0 ? 'taxi' : 'train'; delta = index === 0 ? 10 : -10; }
-      else if (id === 'question') { s.flags.asked = index === 0; delta = s.flags.route === 'taxi' && s.flags.asked ? 10 : -10; }
-      else { s.flags.helped = index === 0; delta = s.flags.helped ? 5 : -10; }
-      s.stress = clamp(before + delta);
-      s.history.push({ type: 'choice', id: id, title: s.chapter, index: index, label: choice.options[index].label,
-        delta: delta, actualDelta: s.stress - before, stressBefore: before, stressAfter: s.stress });
-      if (id === 'question' && s.stress === 100) {
-        s.ending = makeEnding(s, 'burial');
-        moved('result', 'limit-question', frame('work', '부장', '“그것도 질문이라고 해요? 지난달 자료 기준으로 맞추면 되잖아요.”', { sfx: 'message', tone: 'tense' }), s.clock, '첫 업무', '계속');
+      if (storyState.paused || storyState.screen !== 'choice' || (index !== 0 && index !== 1)) return false;
+      const choice = getChoice(storyState), id = choice.id, previousStress = storyState.stress;
+      let delta = 0;
+      if (id === 'elevator') { storyState.flags.route = index === 0 ? 'taxi' : 'train'; delta = index === 0 ? 10 : -10; }
+      else if (id === 'question') { storyState.flags.asked = index === 0; delta = storyState.flags.route === 'taxi' && storyState.flags.asked ? 10 : -10; }
+      else { storyState.flags.helped = index === 0; delta = storyState.flags.helped ? 5 : -10; }
+      storyState.stress = clamp(previousStress + delta);
+      storyState.history.push({ type: 'choice', id: id, title: storyState.chapter, index: index, label: choice.options[index].label,
+        delta: delta, actualDelta: storyState.stress - previousStress, stressBefore: previousStress, stressAfter: storyState.stress });
+      if (id === 'question' && storyState.stress === 100) {
+        storyState.ending = makeEnding(storyState, 'burial');
+        moved('result', 'limit-question', frame('work', '부장', '그것도 물어봐야 알아요?\n지난달 자료 기준으로 하면 되잖아요.', { sfx: 'message', tone: 'tense' }), storyState.clock, '첫 업무', '계속');
         return accepted(['choose', index]);
       }
       if (id !== 'elevator' && reachedLimit()) return accepted(['choose', index]);
       if (id === 'elevator') {
         if (index === 0) {
           moved('result', 'wait-elevator',
-            frame('elevator', '나', '버튼에 불은 켜져 있다. 문 앞에 서서 조금 더 기다렸다.\n한참 뒤에야 문이 열렸다.', { tone: 'tense' }),
+            frame('elevator', '나', '…이제야 오네.\n지하철 시간은 이미 지났겠다.', { tone: 'tense' }),
             '08:44', '출근길', '택시를 타러 나간다');
         } else {
           moved('result', 'after-elevator',
-            frame('elevator', '나', '뛰면 아직 탈 수 있어.\n비상계단을 내려가 역까지 달렸다. 열차가 막 들어오고 있다.', { sfx: 'door' }),
+            frame('elevator', '나', '하… 죽겠다.\n그래도 이번 열차는 타겠네.', { sfx: 'door' }),
             '08:49', '출근길', '열차에 오른다');
         }
       } else if (id === 'question') {
-        var result;
-        if (index === 0 && s.flags.route === 'taxi') result = frame('work', '부장', '“그것도 질문이라고 해요? 지난달 자료 기준으로 맞추면 되잖아요.”\n잔소리는 잔소리고. 일단 기준은 알아냈다.', { sfx: 'message', tone: 'tense' });
-        else if (index === 0) result = frame('work', '부장', '“지난달 자료 기준으로 맞추면 돼요.”\n알겠다. 지난달 파일을 옆에 띄우고 작업을 시작했다.', { sfx: 'paper' });
-        else result = frame('work', '나', '답장을 보내고 파일을 열었다.\n이 부분은… 일단 내가 생각한 대로 해 보자.', { sfx: 'paper' });
-        moved('result', 'after-question', result, s.clock, '첫 업무');
+        let responseFrame;
+        if (index === 0 && storyState.flags.route === 'taxi') responseFrame = frame('work', '부장', '늦게 와 놓고 그것도 물어봐야 알아요?\n지난달 자료 기준으로 하세요.', { sfx: 'message', tone: 'tense' });
+        else if (index === 0) responseFrame = frame('work', '부장', '지난달 자료 기준으로 맞추면 돼요.\n기준표 보내 줄게요.', { sfx: 'paper' });
+        else responseFrame = frame('work', '나', '괜히 물어봤다 한 소리 들을라.\n이 정도는 그냥 해도 되겠지.', { sfx: 'paper' });
+        moved('result', 'after-question', responseFrame, storyState.clock, '첫 업무');
       } else {
         moved('result', 'after-help', index === 0
-          ? frame('coworker', '지수', '“아, 이 칸이 빠졌네. 고마워!”\n지수가 환하게 웃는다. 내 일은 밀렸는데, 이상하게 기분은 좋다.', { sfx: 'paper' })
-          : frame('coworker', '지수', '“응, 고마워. 그럼 나도 이것부터 보고 있을게.”\n알겠다고 답해 놓고, 일단 내 자료부터 마무리했다.', { sfx: 'paper' }), '11:25', '동료의 부탁');
+          ? frame('coworker', '지수', '아, 여기 빠졌구나.\n덕분에 살았다. 고마워!', { sfx: 'paper' })
+          : frame('coworker', '지수', '응, 알겠어.\n내가 좀 더 볼게.', { sfx: 'paper' }), '11:25', '동료의 부탁');
       }
       return accepted(['choose', index]);
     }
     function startMini() {
-      if (s.paused || s.screen !== 'mini-ready' || !s.mini) return false;
-      moved('mini', 'mini-' + s.mini.kind, s.frame, s.clock, s.chapter);
+      if (storyState.paused || storyState.screen !== 'mini-ready' || !storyState.mini) return false;
+      moved('mini', 'mini-' + storyState.mini.kind, storyState.frame, storyState.clock, storyState.chapter);
       return accepted(['startMini']);
     }
     function finishMini(success) {
-      if (s.paused || s.screen !== 'mini' || typeof success !== 'boolean' || !s.mini) return false;
-      var kind = s.mini.kind;
-      if (s.miniResults[kind] !== null) return false;
-      s.miniResults[kind] = success;
-      var deltas = { alarm: success ? -5 : 15, train: success ? -5 : 20, typing: success ? -5 : 20, revision: success ? -5 : 20, escape: success ? -20 : 50 };   // 게임 실패가 스트레스를 크게 올립니다
-      var names = { alarm: '알람 끄기', train: '지하철 빈자리', typing: '첫 자료 작성', revision: '수정 요청 처리', escape: '6시 전 퇴근' };
-      if (kind === 'escape') s.flags.leftOnTime = success;
-      event(kind, names[kind], deltas[kind], { success: success }); s.mini.success = success;
+      if (storyState.paused || storyState.screen !== 'mini' || typeof success !== 'boolean' || !storyState.mini) return false;
+      const kind = storyState.mini.kind;
+      if (storyState.miniResults[kind] !== null) return false;
+      storyState.miniResults[kind] = success;
+      const deltas = { alarm: success ? -5 : 15, train: success ? -5 : 20, typing: success ? -5 : 20, revision: success ? -5 : 20, escape: success ? -20 : 50 };
+      const names = { alarm: '잠 깨기', train: '지하철 빈자리', typing: '첫 자료 작성', revision: '수정 요청 처리', escape: '6시 전 퇴근' };
+      if (kind === 'escape') storyState.flags.leftOnTime = success;
+      event(kind, names[kind], deltas[kind], { success: success }); storyState.mini.success = success;
       if (kind !== 'train' && kind !== 'alarm' && reachedLimit()) return accepted(['finishMini', success]);
       if (kind === 'escape') {
         finishEnding('safe');
         return accepted(['finishMini', success]);
       }
-      var texts = {
-        alarm: success ? '알람을 끄고 겨우 몸을 일으켰다. 시계를 보니 벌써 08:42.\n아직 출근도 안 했는데 퇴근하고 싶다.\n어제도 늦었으니까. 오늘은 꼭 제시간에 나가자.'
-          
-          : '다시 눈을 떴을 땐 알람이 한참 울다 멈춘 뒤였다. 머리가 지끈거린다. 시계는 벌써 08:42.\n아직 출근도 안 했는데 퇴근하고 싶다.\n어제도 늦었으니까. 오늘은 꼭 제시간에 나가자.',
-        train: success ? '드디어 앉았다.\n가방을 내려놓으니 출근길이 조금은 살 만하다.' : '또 놓쳤다. 오늘도 문 옆이다.\n그래도 회사에는 제시간에 도착했다.',
-        typing: success ? '세 문장을 다 썼다. 전송도 끝.\n세 문장인데 왜 이렇게 진이 빠지지.' : '시간 안에 다 쓰지 못했다.\n방금까지 분명 맞았는데. 남은 부분을 마저 정리해 보냈다.',
-        revision: success ? '마지막으로 한 번 더 확인하고 파일을 보냈다.\n이번에는 정말 끝났겠지.' : '“여기 아직 안 바뀌었는데요.” 알림이 다시 떴다.\n아까 닫은 파일을 또 열었다.'
+      const texts = {
+        alarm: success ? '일어났다… 벌써 이 시간이네.\n씻고 바로 나가야겠다.'
+          : '5분만 더 잔다는 게…\n아, 머리야. 빨리 나가자.',
+        train: success ? '앉았다.\n회사 도착할 때까지만 좀 쉬자.' : '아, 놓쳤다.\n오늘도 서서 가네.',
+        typing: success ? '보냈다.\n일단 하나 끝.' : '아, 오타… 시간도 넘겼네.\n고쳐서 다시 보내자.',
+        revision: success
+          ? (storyState.flags.asked ? '기준을 물어보길 잘했네.\n수정해서 보냈으니 이제 끝이겠지.' : '처음부터 물어볼걸…\n겨우 다 고쳐서 보냈다.')
+          : (storyState.flags.asked ? '아직 남았다고? 분명 다 봤는데.\n파일 다시 열자…' : '괜히 아는 척했네.\n이걸 언제 처음부터 다 보냐.')
       };
       if (kind === 'alarm') {
         moved('mini-result', 'after-alarm', frame('home', '나', texts.alarm, { tone: success ? 'calm' : 'tense' }), '08:42', '집', '출근하기');
         return accepted(['finishMini', success]);
       }
-      var scene = { train: 'train', typing: 'work', revision: 'revision' }[kind];
+      const scene = { train: 'train', typing: 'work', revision: 'revision' }[kind];
       moved('mini-result', 'after-' + kind, frame(scene, '나', texts[kind], { tone: success ? 'calm' : 'tense' }));
       return accepted(['finishMini', success]);
     }
     function pause() {
-      if (s.paused || s.screen === 'title') return false;
-      s.paused = true; return accepted(['pause']);
+      if (storyState.paused || storyState.screen === 'title') return false;
+      storyState.paused = true; return accepted(['pause']);
     }
     function resume() {
-      if (!s.paused) return false;
-      s.paused = false; return accepted(['resume']);
+      if (!storyState.paused) return false;
+      storyState.paused = false; return accepted(['resume']);
     }
     function restart() {
-      if (s.paused) return false;
-      s = initialState(); journal = [];
+      if (storyState.paused) return false;
+      storyState = initialState(); journal = [];
       if (!fixedSeed) seed = seedNumber();
       emit(); return true;
     }
     function startCase(id) {
-      if (s.paused || s.screen !== 'title' || !CASES.includes(id)) return false;
-      s = initialState(); journal = []; s.caseId = id; s.flags.route = 'train';
+      if (storyState.paused || storyState.screen !== 'title' || !CASES.includes(id)) return false;
+      storyState = initialState(); journal = []; storyState.caseId = id; storyState.flags.route = 'train';
       if (id === 'alarm') {
-        s.stress = 60; s.flags.route = null; s.assumedFlags = [];
-        s.caseNote = '알람이 울린다. 이불 속에서 일단 일어나 보자.'; enterMini('alarm');
+        storyState.stress = 60; storyState.flags.route = null; storyState.assumedFlags = [];
+        storyState.caseNote = '아, 졸려. 그래도 일어나야지.'; enterMini('alarm');
       } else if (id === 'train') {
-        s.stress = 50; s.assumedFlags = ['route'];
-        s.caseNote = '출발 직전 열차에 탔다. 회사에는 제시간에 도착한다.'; enterMini('train');
+        storyState.stress = 50; storyState.assumedFlags = ['route'];
+        storyState.caseNote = '회사 도착할 때까지만 앉아서 가자.'; enterMini('train');
       } else if (id === 'typing') {
-        s.stress = 40; s.flags.asked = true; s.assumedFlags = ['route', 'asked', 'train'];
-        s.caseNote = '제때 출근해 부장에게 정리 기준을 확인했다.'; enterMini('typing');
+        storyState.stress = 40; storyState.flags.asked = true; storyState.assumedFlags = ['route', 'asked', 'train'];
+        storyState.caseNote = '기준도 확인했으니 이제 쓰기만 하면 된다.'; enterMini('typing');
       } else if (id === 'revision' || id === 'revision-extreme') {
-        s.stress = 55; s.flags.asked = id === 'revision'; s.flags.helped = false;
-        s.assumedFlags = ['route', 'asked', 'helped', 'train', 'typing'];
-        s.caseNote = s.flags.asked ? '오전에 정리 기준을 물어봤다.' : '오전에는 기준을 물어보지 못했다.';
+        storyState.stress = 55; storyState.flags.asked = id === 'revision'; storyState.flags.helped = false;
+        storyState.assumedFlags = ['route', 'asked', 'helped', 'train', 'typing'];
+        storyState.caseNote = storyState.flags.asked ? '오전에 기준을 물어봤다. 바뀐 값만 찾으면 된다.' : '아침에 안 물어봤더니 기준부터 틀렸다. 전부 다시 봐야 한다.';
         enterMini('revision');
       } else {
-        s.stress = 60; s.flags.asked = true; s.flags.helped = false;
-        s.assumedFlags = ['route', 'asked', 'helped', 'train', 'typing', 'revision'];
-        s.caseNote = '할 일은 보냈고 가방도 챙겼다. 상사가 돌아오기 전에 나가자.'; enterMini('escape');
+        storyState.stress = 60; storyState.flags.asked = true; storyState.flags.helped = false;
+        storyState.assumedFlags = ['route', 'asked', 'helped', 'train', 'typing', 'revision'];
+        storyState.caseNote = '보낼 건 다 보냈다. 부장님 오기 전에 나가자.'; enterMini('escape');
       }
       return accepted(['startCase', id]);
     }
     function beginDig() {
-      if (s.paused || s.screen !== 'ending' || !s.ending || s.ending.id !== 'burial' || s.digCompleted) return false;
-      moved('dig', 'dig-shovel', frame('burial', '나', '삽을 쥐었다.\n오늘의 마지막 삽질이다.'), s.clock, '오늘의 마지막 삽질');
+      if (storyState.paused || storyState.screen !== 'ending' || !storyState.ending || storyState.ending.id !== 'burial' || storyState.digCompleted) return false;
+      moved('dig', 'dig-shovel', frame('burial', '나', '…흙이나 덮자.'), storyState.clock, '오늘의 마지막 삽질');
       return accepted(['beginDig']);
     }
     function finishDig() {
-      if (s.paused || s.screen !== 'dig') return false;
-      s.digCompleted = true;
-      moved('ending', 'ending-burial', null, s.clock, '오늘의 결말');
-      s.ending = makeEnding(s, 'burial');
+      if (storyState.paused || storyState.screen !== 'dig') return false;
+      storyState.digCompleted = true;
+      moved('ending', 'ending-burial', null, storyState.clock, '오늘의 결말');
+      storyState.ending = makeEnding(storyState, 'burial');
       return accepted(['finishDig']);
     }
     function beginBeer() {
-      if (s.paused || s.screen !== 'ending' || !s.ending || s.ending.id !== 'safe' || s.beerCompleted) return false;
-      moved('beer', 'beer-home', frame('beer', '나', '집에 도착했다. 냉장고에서 차가운 맥주 한 캔을 꺼냈다.\n오늘 하루, 이걸 위해 버텼다.'), s.clock, '집에서 한 캔');
+      if (storyState.paused || storyState.screen !== 'ending' || !storyState.ending || storyState.ending.id !== 'safe' || storyState.beerCompleted) return false;
+      moved('beer', 'beer-home', frame('beer', '나', '씻었고, 맥주도 꺼냈고.\n이제 좀 쉬자.'), storyState.clock, '집에서 한 캔');
       return accepted(['beginBeer']);
     }
     function finishBeer() {
-      if (s.paused || s.screen !== 'beer') return false;
-      s.beerCompleted = true;
-      moved('ending', 'ending-safe', null, s.clock, '오늘의 결말');
-      s.ending = makeEnding(s, 'safe');
+      if (storyState.paused || storyState.screen !== 'beer') return false;
+      storyState.beerCompleted = true;
+      moved('ending', 'ending-safe', null, storyState.clock, '오늘의 결말');
+      storyState.ending = makeEnding(storyState, 'safe');
       return accepted(['finishBeer']);
     }
     function exportState() { return { version: VERSION, seed: seed, commands: clone(journal) }; }
     function restore(snapshot) {
-      if (s.paused) return false;
+      if (storyState.paused) return false;
       try {
         if (!snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot)) return false;
-        var data = clone(snapshot);
-        if (Object.keys(data).some(function (key) { return !['version', 'seed', 'commands'].includes(key); }) ||
-          ![VERSION, BEFORE_ALARM, BEFORE_RECEIPT_MOVE, BEFORE_FLOW_UPDATE, PRE_BLACKOUT_VERSION, PRE_RECEIPT_VERSION, PRE_WAIT_VERSION].includes(data.version) || !Number.isInteger(data.seed) || data.seed < 0 || data.seed > 4294967295 ||
-          !Array.isArray(data.commands) || data.commands.length > 303) return false;
-        var trial = createGame({ seed: data.seed, skipAlarm: data.version < VERSION });
-        var arity = { start: 1, next: 1, choose: 2, startMini: 1, finishMini: 2, pause: 1, resume: 1,
+        const savedStory = clone(snapshot);
+        if (Object.keys(savedStory).some(key => !['version', 'seed', 'commands'].includes(key)) ||
+          ![VERSION, BEFORE_ALARM, BEFORE_RECEIPT_MOVE, BEFORE_FLOW_UPDATE, PRE_BLACKOUT_VERSION, PRE_RECEIPT_VERSION, PRE_WAIT_VERSION].includes(savedStory.version) || !Number.isInteger(savedStory.seed) || savedStory.seed < 0 || savedStory.seed > 4294967295 ||
+          !Array.isArray(savedStory.commands) || savedStory.commands.length > 303) return false;
+        const replayGame = createGame({ seed: savedStory.seed, skipAlarm: savedStory.version < VERSION });
+        const commandArities = { start: 1, next: 1, choose: 2, startMini: 1, finishMini: 2, pause: 1, resume: 1,
           startCase: 2, showReceipt: 1, beginDig: 1, finishDig: 1, beginBeer: 1, finishBeer: 1 };
-        for (var i = 0; i < data.commands.length; i++) {
-          var command = data.commands[i];
-          if (!Array.isArray(command)) return false;
-          var previous = trial.getState();
-          if (data.version < VERSION && command.length === 1 && command[0] === 'showEnding') {
-            if (previous.screen !== 'ending' && previous.stage !== 'burial-blackout') return false;
-            if (data.version < BEFORE_FLOW_UPDATE && previous.stage === 'burial-blackout') trial.next();
+        for (const storyCommand of savedStory.commands) {
+          if (!Array.isArray(storyCommand)) return false;
+          const stateBeforeCommand = replayGame.getState();
+          if (savedStory.version < VERSION && storyCommand.length === 1 && storyCommand[0] === 'showEnding') {
+            if (stateBeforeCommand.screen !== 'ending' && stateBeforeCommand.stage !== 'burial-blackout') return false;
+            if (savedStory.version < BEFORE_FLOW_UPDATE && stateBeforeCommand.stage === 'burial-blackout') replayGame.next();
             continue;
           }
-          if (!Object.prototype.hasOwnProperty.call(arity, command[0]) || command.length !== arity[command[0]]) return false;
-          if (data.version < PRE_BLACKOUT_VERSION && previous.stage === 'burial-blackout' &&
-              (command[0] === 'beginDig' || command[0] === 'next')) {
-            if (!trial.next()) return false;
-            if (command[0] === 'next') continue;
+          if (!Object.prototype.hasOwnProperty.call(commandArities, storyCommand[0]) || storyCommand.length !== commandArities[storyCommand[0]]) return false;
+          if (savedStory.version < PRE_BLACKOUT_VERSION && stateBeforeCommand.stage === 'burial-blackout' &&
+              (storyCommand[0] === 'beginDig' || storyCommand[0] === 'next')) {
+            if (!replayGame.next()) return false;
+            if (storyCommand[0] === 'next') continue;
           }
-          if (data.version < PRE_BLACKOUT_VERSION && previous.screen === 'ending' && command[0] === 'next') continue;
-          if (trial[command[0]].apply(null, command.slice(1)) !== true) return false;
-          if (data.version < BEFORE_RECEIPT_MOVE && ['coffee-offer', 'limit-question'].includes(trial.getState().stage) && !trial.next()) return false;
-          if (data.version === PRE_WAIT_VERSION && command[0] === 'choose' &&
-            trial.getState().stage === 'wait-elevator' && !trial.next()) return false;
+          if (savedStory.version < PRE_BLACKOUT_VERSION && stateBeforeCommand.screen === 'ending' && storyCommand[0] === 'next') continue;
+          if (replayGame[storyCommand[0]](...storyCommand.slice(1)) !== true) return false;
+          if (savedStory.version < BEFORE_RECEIPT_MOVE && ['coffee-offer', 'limit-question'].includes(replayGame.getState().stage) && !replayGame.next()) return false;
+          if (savedStory.version === PRE_WAIT_VERSION && storyCommand[0] === 'choose' &&
+            replayGame.getState().stage === 'wait-elevator' && !replayGame.next()) return false;
         }
-        var rebuilt = trial.getState(), nextState = initialState();
-        Object.keys(nextState).forEach(function (key) { nextState[key] = clone(rebuilt[key]); });
-        s = nextState; seed = data.seed; journal = trial.exportState().commands; emit(); return true;
+        const replayedState = replayGame.getState(), restoredState = initialState();
+        Object.keys(restoredState).forEach(key => { restoredState[key] = clone(replayedState[key]); });
+        storyState = restoredState; seed = savedStory.seed; journal = replayGame.exportState().commands; emit(); return true;
       } catch (_) { return false; }
     }
     return { getState: getState, subscribe: subscribe, start: start, next: next, choose: choose,
@@ -411,12 +394,7 @@ Ctrl+F 또는 Cmd+F로 아래 구역 제목을 검색하면 해당 부분을 찾
   }
   return { createGame: createGame, version: VERSION, conditions: condition, miniKinds: KINDS.slice(), cases: CASES.slice() };
 });
-
-
-
-/* 2. 미니게임·타자 문장·난이도 */
 ;
-/* 미니게임과 입력 처리. 시간은 tick()을 기준으로 계산합니다. */
 (function (global, factory) {
   'use strict';
   const api = factory();
@@ -424,14 +402,15 @@ Ctrl+F 또는 Cmd+F로 아래 구역 제목을 검색하면 해당 부분을 찾
   if (global) global.BossMinigames = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
-  const VERSION = 5;
+  const VERSION = 6;
+  const PRE_WAKE_VERSION = 5;
   const PRE_KEYBOARD_VERSION = 4;
   const REVISION_EXTRA_ERRORS = 8;
   const REVISION_ASKED_ERRORS = 8;
   const SENTENCES = [
-    '요청하신 자료는 기준에 맞춰 정리하여 메일로 보내겠습니다.',
-    '첨부한 문서의 수치를 확인하시고 수정할 부분을 알려주세요.',
-    '최종 자료는 확인을 마친 뒤 오늘 중으로 제출하겠습니다.'
+    '요청하신 자료 정리해서 보냅니다.',
+    '첨부 파일 확인 부탁드립니다.',
+    '수정 사항은 오늘 중으로 반영하겠습니다.'
   ];
   const PAPER = [
     ['매출 합계', '38,740', '38,470'], ['자료 기준', '11월 말', '11월 초'],
@@ -446,15 +425,11 @@ Ctrl+F 또는 Cmd+F로 아래 구역 제목을 검색하면 해당 부분을 찾
     ['추가 비용', '₩72,500', '₩75,200'], ['보관 위치', '공유함 4', '공유함 7']
   ];
   const WALK_SPEED = 172;
-  // 알람 끄기 = 침대에서 일어나는 순간: 이불 속의 나를 눌러 몸을 일으키고(잠 깨기 게이지), 울리는 알람은 3번 눌러 끕니다.
-  const ALARM_PRESSES = 3;
   const ALARM_DURATION = 7000;
   const ALARM_BEAT_MS = 650;
-  const ALARM_QUIET_MS = 900;       // 한 번 끄면 잠깐 조용했다가 다시 울립니다(스누즈)
-  const WAKE_START = 8, WAKE_GAIN = 12, WAKE_DRAIN = 7, WAKE_PENALTY = 20;   // 졸음이 초당 7씩 게이지를 끌어내립니다
-  const DECOY_SPOTS = [[40, 62], [50, 75], [31, 77], [56, 65]];
-  const WAKE_LINES = ['으… 눈꺼풀이 천근만근이다.', '눈이 반쯤 떠졌다.', '상체가 올라온다!', '거의 앉았다!'];
-  const PRESS_LINES = ['탁! …조용해졌나 했는데 또 울린다!', '탁! 한 번만 더 끄면 된다.'];
+  const WAKE_GAIN = 5, WAKE_PENALTY = 20, SNOOZE_PENALTY_MS = 1000;
+  const DECOY_SPOTS = [[28, 60], [42, 60], [34, 72], [47, 48]];
+  const WAKE_LINES = ['눈 좀 떠라…', '조금만 더!', '이제 일어나자.', '거의 다 깼다!'];
   const PENALTY_MS = 2000;       // 지하철·수정 미니게임에서 틀린 곳을 누르면 잃는 시간
   // 부장 추격: 시야에 들어오면 화난 얼굴로 바뀌고, 자기 자리 근처(LEASH)까지만 천천히 따라옵니다.
   const BOSS_SPOT_RANGE = 190;   // 이 거리 안에서, 사이에 가구가 없으면 발견
@@ -504,12 +479,11 @@ Ctrl+F 또는 Cmd+F로 아래 구역 제목을 검색하면 해당 부분을 찾
     const random = rng(seed);
     const model = { version: VERSION, kind, seed, asked, status: 'ready', elapsedMs: 0,
       durationMs: kind === 'typing' ? 30000 : kind === 'escape' || kind === 'revision' ? 20000 : kind === 'alarm' ? ALARM_DURATION : 15000,
-      completed: 0, total: kind === 'alarm' ? ALARM_PRESSES : kind === 'typing' ? 3 : kind === 'revision' ? (asked ? REVISION_ASKED_ERRORS : extraErrors) : 1,
+      completed: 0, total: kind === 'alarm' ? 100 : kind === 'typing' ? 3 : kind === 'revision' ? (asked ? REVISION_ASKED_ERRORS : extraErrors) : 1,
       wrongClicks: 0, message: '' };
     if (kind === 'alarm') {
-      model.wake = WAKE_START; model.quietUntilMs = 0; model.wrongSlots = [];
-      // '5분만 더…' 이불 유혹: 잠깐 나타났다 사라지고, 누르면 잠이 쏟아져 게이지와 시간이 줄어듭니다.
-      model.snooze = [1700, 3500, 5300].map(time => ({ fromMs: time + Math.floor(random() * 301) - 150, durationMs: 1400, slot: Math.floor(random() * DECOY_SPOTS.length) }));
+      model.wake = 0; model.wrongSlots = [];
+      model.snooze = [700, 2050, 3400, 4750, 6100].map(time => ({ fromMs: time + Math.floor(random() * 181) - 90, durationMs: 1000, slot: Math.floor(random() * DECOY_SPOTS.length) }));
     } else if (kind === 'train') {
       let last = -1;
       model.schedule = [1450, 3550, 5800, 8050, 10450, 12800].map(time => {
@@ -519,8 +493,13 @@ Ctrl+F 또는 Cmd+F로 아래 구역 제목을 검색하면 해당 부분을 찾
     } else if (kind === 'typing') {
       model.value = ''; model.submissions = 0;
     } else if (kind === 'revision') {
-      const errors = shuffled(PAPER.length, random).slice(0, model.total);
-      model.cells = shuffled(PAPER.length, random).map(i => ({ label: PAPER[i][0], expected: PAPER[i][1], value: errors.includes(i) ? PAPER[i][2] : PAPER[i][1] }));
+      const referenceRows = asked ? PAPER.slice(0, 10) : PAPER;
+      const errors = shuffled(referenceRows.length, random).slice(0, model.total);
+      model.cells = shuffled(referenceRows.length, random).map(rowIndex => {
+        const [label, expected, previousValue] = referenceRows[rowIndex];
+        const wrongValue = asked ? previousValue : expected.replace(/\d(?=\D*$)/, digit => String((Number(digit) + 1) % 10));
+        return { label, expected, value: errors.includes(rowIndex) ? (wrongValue === expected ? previousValue : wrongValue) : expected };
+      });
       model.correctedSlots = []; model.wrongSlots = [];
     } else {
       model.player = clone(BOARD.start); model.collisions = 0; model.graceUntilMs = 0;
@@ -608,22 +587,19 @@ Ctrl+F 또는 Cmd+F로 아래 구역 제목을 검색하면 해당 부분을 찾
     function snoozeAt() {
       if (!model.snooze) return null;
       const index = model.snooze.findIndex((item, i) => model.elapsedMs >= item.fromMs && model.elapsedMs < item.fromMs + item.durationMs && !model.wrongSlots.includes(i));
-      return index < 0 ? null : { index, slot: model.snooze[index].slot };
+      if (index < 0) return null;
+      const popup = model.snooze[index];
+      return { index, slot: (popup.slot + Math.floor((model.elapsedMs - popup.fromMs) / 350)) % DECOY_SPOTS.length };
     }
-    function alarmRinging() { return kind === 'alarm' && model.completed < model.total && model.elapsedMs >= model.quietUntilMs; }
     function ringBeat() {
-      if (!alarmRinging()) return;
+      if (model.status !== 'playing') return;
       const beat = Math.floor(model.elapsedMs / ALARM_BEAT_MS);
       if (beat === lastBeat) return;
       lastBeat = beat; onFeedback('ring', { level: Math.min(1, model.elapsedMs / model.durationMs) });
     }
-    function stepAlarm(dt) {
-      if (model.wake < 100) model.wake = Math.max(0, model.wake - WAKE_DRAIN * dt / 1000);   // 졸음이 다시 끌어내립니다
-      ringBeat();
-    }
     function wakeStage() { return model.wake >= 75 ? 3 : model.wake >= 50 ? 2 : model.wake >= 25 ? 1 : 0; }
     function alarmWin() {
-      if (model.wake >= 100 && model.completed >= model.total) { setMessage('눈을 떴다. 월요일이다. 일어났다!'); return finish(true); }
+      if (model.wake >= 100) { setMessage('깼다!'); return finish(true); }
       return false;
     }
     function gameClock() {
@@ -632,7 +608,7 @@ Ctrl+F 또는 Cmd+F로 아래 구역 제목을 검색하면 해당 부분을 찾
     }
     function progress() {
       return { kind, remainingMs: Math.max(0, model.durationMs - model.elapsedMs), durationMs: model.durationMs,
-        completed: model.completed, total: model.total, status: model.status,
+        completed: model.completed, total: model.total, status: model.status, wake: model.wake,
         gameClock: kind === 'escape' ? gameClock() : null, collisions: model.collisions || 0,
         sentenceIndex: kind === 'typing' ? Math.min(model.completed, 2) : null };
     }
@@ -648,7 +624,7 @@ Ctrl+F 또는 Cmd+F로 아래 구역 제목을 검색하면 해당 부분을 찾
         summary: kind === 'train' ? success ? '빈자리에 앉았다' : '서서 회사까지 갔다'
           : kind === 'typing' ? '완성한 문장 ' + model.completed + ' / 3'
           : kind === 'revision' ? '수정한 부분 ' + model.completed + ' / ' + model.total
-          : kind === 'alarm' ? (success ? '알람을 끄고 일어났다' : '다시 잠들어 버렸다')
+          : kind === 'alarm' ? (success ? '기상 성공' : '다시 잠들었다')
           : success ? '제시간에 출구에 도착했다' : '결국 붙잡혔다' };
       render(); publish(); onFeedback(success ? 'success' : 'failure');
       onComplete(success, clone(report));
@@ -663,7 +639,7 @@ Ctrl+F 또는 Cmd+F로 아래 구역 제목을 검색하면 해당 부분을 찾
       if (model.boss) { model.boss.alert = false; model.boss.lostMs = 0; }
       if (model.manager) { model.manager.alert = false; model.manager.lostMs = 0; }
       movement.clear(); onFeedback('wrong');
-      setMessage('부딪혔어. 내 자리에서 다시 출발하자.');
+      setMessage('쿵! 내 자리로 돌아왔다.');
     }
     function tick(dtMs) {
       if (!active() || !Number.isFinite(dtMs) || dtMs <= 0) return false;
@@ -673,7 +649,7 @@ Ctrl+F 또는 Cmd+F로 아래 구역 제목을 검색하면 해당 부분을 찾
         model.elapsedMs = Math.min(model.durationMs, model.elapsedMs + dt);
         if (model.elapsedMs >= model.durationMs) finish(false);
         else if (kind === 'escape') { stepBoss(dt); stepManager(dt); stepEscape(dt); }
-        else if (kind === 'alarm') stepAlarm(dt);
+        else if (kind === 'alarm') ringBeat();
       }
       render(); publish(); return true;
     }
@@ -682,28 +658,21 @@ Ctrl+F 또는 Cmd+F로 아래 구역 제목을 검색하면 해당 부분을 찾
       if (kind === 'train') {
         if (index < 0 || index > 7) return false;
         const seat = vacantAt();
-        if (seat && seat.slot === index) { setMessage('앉았다! 가방 좀 내려놓자.'); return finish(true); }
-        model.wrongClicks += 1; onFeedback('penalty', { ms: PENALTY_MS }); setMessage('아직 사람이 앉아 있다! 시간 −' + PENALTY_MS / 1000 + '초. 일어나는 쪽을 보자.'); addTime(PENALTY_MS);
+        if (seat && seat.slot === index) { setMessage('앉았다. 살겠다.'); return finish(true); }
+        model.wrongClicks += 1; onFeedback('penalty', { ms: PENALTY_MS }); setMessage('아직 앉아 있잖아! −2초'); addTime(PENALTY_MS);
       } else if (kind === 'alarm') {
-        if (index === 0) {              // 알람 시계
-          if (!alarmRinging()) return false;
-          model.completed += 1; onFeedback('hit');
-          if (model.completed >= model.total) {
-            setMessage(model.wake >= 100 ? '알람이 꺼졌다. 고요하다.' : '알람이 꺼졌다. 이제 이불이 나를 부른다…');
-            if (alarmWin()) return true;
-          } else {
-            model.quietUntilMs = model.elapsedMs + ALARM_QUIET_MS; setMessage(PRESS_LINES[Math.min(model.completed - 1, PRESS_LINES.length - 1)]);
-          }
-        } else if (index === 1) {       // '5분만 더…' 이불의 유혹
+        if (index === 1) {
           const decoy = snoozeAt();
           if (!decoy) return false;
           model.wrongSlots.push(decoy.index); model.wrongClicks += 1; model.wake = Math.max(0, model.wake - WAKE_PENALTY);
-          onFeedback('penalty', { ms: PENALTY_MS });
-          setMessage('이불의 유혹에 빠졌다! 시간 −' + PENALTY_MS / 1000 + '초, 잠이 쏟아진다.'); addTime(PENALTY_MS);
-        } else if (index === 2) {       // 이불 속의 나: 몸을 일으킨다
+          model.completed = model.wake;
+          onFeedback('penalty', { ms: SNOOZE_PENALTY_MS });
+          setMessage('또 누웠다… 잠 깨기 −20% · −1초'); addTime(SNOOZE_PENALTY_MS);
+        } else if (index === 2) {
           const before = wakeStage();
-          model.wake = Math.min(100, model.wake + WAKE_GAIN); onFeedback('wake', { level: model.wake / 100 });
-          if (model.wake >= 100) setMessage(model.completed >= model.total ? '다 일어났다!' : '몸은 일어났다! 알람 소리부터 꺼야 해.');
+          model.wake = Math.min(100, model.wake + WAKE_GAIN); model.completed = model.wake;
+          onFeedback('wake', { level: model.wake / 100 });
+          if (model.wake >= 100) setMessage('일어나자!');
           else if (wakeStage() !== before) setMessage(WAKE_LINES[wakeStage()]);
           if (alarmWin()) return true;
         } else return false;
@@ -712,12 +681,12 @@ Ctrl+F 또는 Cmd+F로 아래 구역 제목을 검색하면 해당 부분을 찾
         const cell = model.cells[index];
         if (cell.expected !== cell.value) {
           model.correctedSlots.push(index); model.completed = model.correctedSlots.length;
-          onFeedback('correct'); setMessage('수정했다. 아직 남은 부분이 있다.');
-          if (model.completed === model.total) { setMessage('이번 수정은 여기까지. 전송 완료.'); return finish(true); }
+          onFeedback('correct'); setMessage(`수정 완료 (${model.completed}/${model.total})`);
+          if (model.completed === model.total) { setMessage('수정본 보냈다.'); return finish(true); }
         } else {
           if (model.wrongSlots.includes(index)) return false;
           model.wrongSlots.push(index); model.wrongClicks += 1; onFeedback('penalty', { ms: PENALTY_MS });
-          setMessage('여긴 같은 내용이다! 시간 −' + PENALTY_MS / 1000 + '초.'); addTime(PENALTY_MS);
+          setMessage('여긴 맞는데… −2초'); addTime(PENALTY_MS);
         }
       } else return false;
       render(); publish(); return true;
@@ -732,11 +701,11 @@ Ctrl+F 또는 Cmd+F로 아래 구역 제목을 검색하면 해당 부분을 찾
       if (!active() || kind !== 'typing' || composing || compositionJustEnded) return false;
       model.submissions += 1;
       if (model.value.normalize('NFC').trim() !== SENTENCES[model.completed].normalize('NFC')) {
-        model.wrongClicks += 1; onFeedback('wrong'); setMessage('띄어쓰기와 마침표까지 확인해 보자. 고쳐서 다시 보내면 된다.'); render(); return false;
+        model.wrongClicks += 1; onFeedback('wrong'); setMessage('오타가 있다. 띄어쓰기랑 마침표도 확인하자.'); render(); return false;
       }
       model.completed += 1; model.value = ''; onFeedback('correct');
       if (model.completed === 3) return finish(true);
-      setMessage('전송했다. 다음 문장도 그대로 입력하자.'); render(); publish();
+      setMessage('전송 완료. 다음 문장!'); render(); publish();
       if (inputNode) inputNode.focus({ preventScroll: true });
       return true;
     }
@@ -768,11 +737,11 @@ Ctrl+F 또는 Cmd+F로 아래 구역 제목을 검색하면 해당 부분을 찾
         // 자리로 돌려보낸 직후(grace)에는 바로 다시 보지 않습니다.
         if (toPlayer < BOSS_SPOT_RANGE && model.elapsedMs >= model.graceUntilMs && clearLine(boss, player)) {
           boss.alert = true; boss.lostMs = 0; boss.spotted = (boss.spotted || 0) + 1;
-          onFeedback('alert'); setMessage('부장이 나를 봤다! 얼굴이 심상치 않다. 따라온다…');
+          onFeedback('alert'); setMessage('들켰다! 부장이 온다!');
         }
       } else {
         boss.lostMs = toPlayer > BOSS_LOSE_RANGE ? boss.lostMs + dt : 0;
-        if (boss.lostMs >= BOSS_LOSE_MS) { boss.alert = false; boss.lostMs = 0; setMessage('부장이 놓쳤다. 다시 자리로 돌아간다.'); }
+        if (boss.lostMs >= BOSS_LOSE_MS) { boss.alert = false; boss.lostMs = 0; setMessage('휴, 따돌렸다.'); }
       }
       const target = boss.alert ? chaseWaypoint(boss, player) : home;
       const speed = boss.alert ? BOSS_CHASE_SPEED : BOSS_RETURN_SPEED;
@@ -799,11 +768,11 @@ Ctrl+F 또는 Cmd+F로 아래 구역 제목을 검색하면 해당 부분을 찾
       if (!m.alert) {
         if (toPlayer < MGR_SPOT_RANGE && model.elapsedMs >= model.graceUntilMs && clearLine(m, player)) {
           m.alert = true; m.lostMs = 0; m.spotted = (m.spotted || 0) + 1;
-          onFeedback('alert'); setMessage('과장이다! 작은 시야에 들어왔다. 엄청 빠르게 뛰어온다!');
+          onFeedback('alert'); setMessage('과장한테 들켰다!');
         }
       } else {
         m.lostMs = toPlayer > MGR_LOSE_RANGE ? m.lostMs + dt : 0;
-        if (m.lostMs >= MGR_LOSE_MS) { m.alert = false; m.lostMs = 0; setMessage('과장이 놓쳤다. 다시 복도를 순찰한다.'); }
+        if (m.lostMs >= MGR_LOSE_MS) { m.alert = false; m.lostMs = 0; setMessage('과장도 돌아갔다.'); }
       }
       const target = m.alert ? chaseWaypoint(m, player) : home;
       const speed = m.alert ? MGR_CHASE_SPEED : MGR_RETURN_SPEED;
@@ -835,14 +804,14 @@ Ctrl+F 또는 Cmd+F로 아래 구역 제목을 검색하면 해당 부분을 찾
       if (Math.hypot(point.x - boss.x, point.y - boss.y) < BOARD.radius + BOSS_RADIUS) {
         // 부장에게 붙잡히면 되돌아가지 않고 그대로 실패입니다.
         model.collisions += 1; movement.clear();
-        setMessage('부장에게 붙잡혔다! 오늘의 퇴근은 여기까지다.');
+        setMessage('잡혔다. 야근 확정.');
         finish(false);
         return;
       }
       const mgr = model.manager;
       if (mgr && Math.hypot(point.x - mgr.x, point.y - mgr.y) < BOARD.radius + MGR_RADIUS) {
         model.collisions += 1; movement.clear();
-        setMessage('과장에게 붙잡혔다! 너무 빨랐다…');
+        setMessage('과장한테 잡혔다…');
         finish(false);
         return;
       }
@@ -853,7 +822,7 @@ Ctrl+F 또는 Cmd+F로 아래 구역 제목을 검색하면 해당 부분을 찾
       model.player = point;
       const goal = BOARD.goal;
       if (point.x >= goal.x && point.x <= goal.x + goal.w && point.y >= goal.y && point.y <= goal.y + goal.h) {
-        setMessage('문 밖이다. 오늘은 제시간에 간다.');
+        setMessage('나왔다. 칼퇴다!');
         finish(true);
       }
     }
@@ -874,7 +843,7 @@ Ctrl+F 또는 Cmd+F로 아래 구역 제목을 검색하면 해당 부분을 찾
           </div>
           <footer class="mini-feedback">
             <p class="mini-live" role="status" aria-live="polite"></p>
-            <p class="mini-instruction">빈자리가 나면 바로 누르세요. 사람이 앉은 자리를 누르면 시간이 2초 줄어요.</p>
+            <p class="mini-instruction">빈자리 클릭 · 잘못 누르면 −2초</p>
           </footer>`;
         const grid = query('.mini-seat-grid');
         seatButtons = window.BossArtwork.seats.map(({ x, y, w, h }, i) => {
@@ -905,8 +874,8 @@ Ctrl+F 또는 Cmd+F로 아래 구역 제목을 검색하면 해당 부분을 찾
                 <span class="wake-z"><b>Z</b><b>z</b><b>z</b></span>
                 <i class="wake-dim"></i>
               </div>
-              <button type="button" class="wake-hit" aria-label="몸을 일으킨다 (연타)"><span class="wake-hint">▶ 눌러서 몸 일으키기</span></button>
-              <button type="button" class="alarm-clock" aria-label="울리는 알람 시계">
+              <button type="button" class="wake-hit" aria-label="잠 깨기. 클릭하거나 Enter, 스페이스를 반복해서 누르세요."><span class="wake-hint">클릭해서 잠 깨기</span></button>
+              <span class="alarm-clock" aria-hidden="true">
                 <span class="alarm-waves" aria-hidden="true"><i></i><i></i></span>
                 <svg viewBox="0 0 64 64" aria-hidden="true" shape-rendering="crispEdges">
                   <rect x="10" y="4" width="14" height="10" fill="#e9c35b"/><rect x="40" y="4" width="14" height="10" fill="#e9c35b"/>
@@ -918,24 +887,20 @@ Ctrl+F 또는 Cmd+F로 아래 구역 제목을 검색하면 해당 부분을 찾
                   <rect x="30" y="31" width="4" height="4" fill="#d8434f"/>
                   <rect x="14" y="54" width="8" height="8" fill="#8a2f3b"/><rect x="42" y="54" width="8" height="8" fill="#8a2f3b"/>
                 </svg>
-                <span class="alarm-tag">▶ 알람 끄기</span>
-              </button>
-              <button type="button" class="alarm-snooze" hidden>zZ 5분만 더…</button>
+              </span>
+              <button type="button" class="alarm-snooze" tabindex="-1" aria-label="5분만 더. 누르면 잠 깨기 20퍼센트와 1초를 잃습니다." hidden>5분만 더…</button>
               <span class="wake-words" aria-hidden="true"></span>
             </div>
             <div class="alarm-hud">
               <div class="wake-panel">
-                <div class="wake-meter"><em>잠 깨기</em><span class="wake-track"><i></i></span><b class="wake-percent"></b></div>
-                <b class="alarm-count"></b>
+                <div class="wake-meter" role="meter" aria-label="잠 깨기" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><em>잠 깨기</em><span class="wake-track"><i></i></span><b class="wake-percent"></b></div>
               </div>
-              <span class="alarm-volume"><em>알람 볼륨</em><i></i><i></i><i></i><i></i><i></i></span>
             </div>
           </div>
           <footer class="mini-feedback">
             <p class="mini-live" role="status" aria-live="polite"></p>
-            <p class="mini-instruction">이불 속의 나를 연타해 잠을 깨고, 울리는 알람은 3번 눌러 끄세요. 잠은 계속 쏟아지고, ‘5분만 더’를 누르면 시간이 2초 줄어요.</p>
+            <p class="mini-instruction">클릭 / Enter / Space로 잠 깨기 · ‘5분만 더’는 피하기</p>
           </footer>`;
-        // 스프라이트의 단색 배경을 지워서, 침대에 누운 주인공 얼굴로 씁니다.
         [['.wake-face.is-tired', 'tired'], ['.wake-face.is-calm', 'calm']].forEach(([selector, mood]) => {
           const target = query(selector), image = new Image();
           image.onload = () => {
@@ -959,9 +924,14 @@ Ctrl+F 또는 Cmd+F로 아래 구역 제목을 검색하면 해당 부분을 찾
           image.src = window.BossArtwork.sprite('player', true, mood);
         });
         const hit = query('.wake-hit'), room = query('.alarm-room'), words = query('.wake-words');
-        const WORDS = ['으…', '일어나야 해', '눈 떠…', '월요일…', '출근…', '조금만 더…', '하나, 둘…', '으차!'];
+        const WORDS = ['으…', '눈 떠!', '일어나!', '지각이다!', '출근…', '정신 차려!', '으차!'];
         let wordCount = 0;
         hit.addEventListener('click', event => {
+          if (!event.detail && !query('.alarm-snooze').hidden) {
+            const hitBox = hit.getBoundingClientRect(), popupBox = query('.alarm-snooze').getBoundingClientRect();
+            const centerX = hitBox.x + hitBox.width / 2, centerY = hitBox.y + hitBox.height / 2;
+            if (centerX >= popupBox.left && centerX <= popupBox.right && centerY >= popupBox.top && centerY <= popupBox.bottom) { click(1); return; }
+          }
           if (!click(2)) return;
           const box = room.getBoundingClientRect(), centered = !event.detail && !event.clientX;
           const px = centered ? 30 : clamp((event.clientX - box.left) / box.width * 100, 6, 80), py = centered ? 55 : clamp((event.clientY - box.top) / box.height * 100, 20, 90);
@@ -969,7 +939,7 @@ Ctrl+F 또는 Cmd+F로 아래 구역 제목을 검색하면 해당 부분을 찾
           word.style.left = px + '%'; word.style.top = py + '%';
           words.append(word); setTimeout(() => word.remove(), 900);
         });
-        query('.alarm-clock').addEventListener('click', () => click(0));
+        hit.addEventListener('keydown', event => { if (event.repeat && ['Enter', ' '].includes(event.key)) event.preventDefault(); });
         query('.alarm-snooze').addEventListener('click', () => click(1));
       } else if (kind === 'typing') {
         root.innerHTML = `
@@ -993,7 +963,7 @@ Ctrl+F 또는 Cmd+F로 아래 구역 제목을 검색하면 해당 부분을 찾
           </section>
           <footer class="mini-feedback">
             <p class="mini-live" role="status" aria-live="polite"></p>
-            <p class="mini-instruction" id="typing-instructions">띄어쓰기와 마침표까지 맞춰 입력한 뒤 Enter로 전송하세요.</p>
+            <p class="mini-instruction" id="typing-instructions">예시대로 입력 후 Enter · 띄어쓰기와 마침표 주의</p>
           </footer>`;
         inputNode = query('.mini-typing-input');
         inputNode.addEventListener('compositionstart', () => { if (active()) composing = true; });
@@ -1013,7 +983,7 @@ Ctrl+F 또는 Cmd+F로 아래 구역 제목을 검색하면 해당 부분을 찾
           if (!event.repeat) submit();
         });
         ['paste', 'drop'].forEach(name => inputNode.addEventListener(name, event => {
-          event.preventDefault(); if (active()) setMessage('이 메일은 직접 입력해야 한다.');
+          event.preventDefault(); if (active()) setMessage('복사 말고 직접 치자.');
         }));
         inputNode.addEventListener('beforeinput', event => {
           if (event.inputType === 'insertFromPaste' || event.inputType === 'insertFromDrop') event.preventDefault();
@@ -1021,8 +991,9 @@ Ctrl+F 또는 Cmd+F로 아래 구역 제목을 검색하면 해당 부분을 찾
         query('.mini-submit').addEventListener('click', () => { if (active()) { submit(); inputNode && inputNode.focus({ preventScroll: true }); } });
       } else if (kind === 'revision') {
         root.innerHTML = `
-          <section class="revision-sheet" aria-label="회의 자료 대조">
-            <header class="revision-sheet-head"><h3>회의 자료 대조표</h3><b class="mini-revision-count"></b></header>
+          <section class="revision-sheet" data-review="${asked ? 'confirmed' : 'unchecked'}" aria-label="자료 수정">
+            <header class="revision-sheet-head"><h3>자료 수정</h3><b class="mini-revision-count"></b></header>
+            <p class="revision-branch"><strong>${asked ? '기준 확인 완료' : '기준 미확인 · 전면 재검토'}</strong><span>${asked ? '확인한 10개 항목만 대조하면 된다.' : '기준을 안 물었다. 20개 전부 다시 보자.'}</span></p>
             <div class="mini-compare-grid">
               <div class="revision-column"><div class="revision-labels"><span>항목</span><span>기준</span><span>내 자료</span></div><div class="revision-rows"></div></div>
               <div class="revision-column"><div class="revision-labels"><span>항목</span><span>기준</span><span>내 자료</span></div><div class="revision-rows"></div></div>
@@ -1030,7 +1001,7 @@ Ctrl+F 또는 Cmd+F로 아래 구역 제목을 검색하면 해당 부분을 찾
           </section>
           <footer class="mini-feedback">
             <p class="mini-live" role="status" aria-live="polite"></p>
-            <p class="mini-instruction">같은 줄의 ‘기준’과 ‘내 자료’가 다르면 누르세요. 값이 같은 줄을 누르면 시간이 2초 줄어요.</p>
+            <p class="mini-instruction">기준과 다른 줄 클릭 · 맞는 줄을 누르면 −2초</p>
           </footer>`;
         const columns = root.querySelectorAll('.revision-rows');
         cellButtons = model.cells.map((cell, i) => {
@@ -1042,7 +1013,7 @@ Ctrl+F 또는 Cmd+F로 아래 구역 제목을 검색하면 해당 부분을 찾
           const actual = doc.createElement('span'); actual.className = 'mini-compare-actual';
           const actualValue = doc.createElement('b'); actualValue.textContent = cell.value;
           actual.append(actualValue); button.append(label, expected, actual);
-          button.addEventListener('click', () => click(i)); columns[i < 10 ? 0 : 1].append(button); return button;
+          button.addEventListener('click', () => click(i)); columns[i < Math.ceil(model.cells.length / 2) ? 0 : 1].append(button); return button;
         });
       } else {
         root.innerHTML = `
@@ -1065,7 +1036,7 @@ Ctrl+F 또는 Cmd+F로 아래 구역 제목을 검색하면 해당 부분을 찾
           </div>
           <footer class="mini-feedback">
             <p class="mini-live" role="status" aria-live="polite"></p>
-            <p class="mini-instruction">부장은 느리지만 멀리서도 보고, 과장은 작은 시야에 들어오면 엄청 빨라요. 복도를 돌아 오른쪽 위 출구로 가세요. <span class="escape-touch-hint">방향 버튼을 길게 누르면 움직여요.</span></p>
+            <p class="mini-instruction">방향키 / WASD · 부장과 과장을 피해 오른쪽 위 출구로! <span class="escape-touch-hint">방향 버튼을 꾹 눌러 이동</span></p>
           </footer>`;
         const board = query('.mini-office-board');
         window.BossArtwork.paintOfficeMap(query('.escape-map-art'), BOARD);
@@ -1156,25 +1127,21 @@ Ctrl+F 또는 Cmd+F로 아래 구역 제목을 검색하면 해당 부분을 찾
       } else if (kind === 'alarm') {
         const clockEl = query('.alarm-clock'), snoozeEl = query('.alarm-snooze'), hitEl = query('.wake-hit');
         const level = clamp(model.elapsedMs / model.durationMs, 0, 1);
-        const silenced = model.completed >= model.total, quiet = model.elapsedMs < model.quietUntilMs, playing = model.status === 'playing';
+        const playing = model.status === 'playing';
         root.style.setProperty('--rage', level.toFixed(3)); root.style.setProperty('--wake', (model.wake / 100).toFixed(3));
         root.dataset.stage = String(wakeStage());
         root.classList.toggle('is-loud', level > .45); root.classList.toggle('is-deafening', level > .75);
-        root.classList.toggle('is-silenced', silenced || quiet || !playing);
-        if (clockEl) {
-          clockEl.disabled = !playing || silenced || quiet;
-          clockEl.classList.toggle('is-silent', silenced); clockEl.classList.toggle('is-quiet', quiet && !silenced);
-        }
+        root.classList.toggle('is-silenced', !playing);
+        clockEl?.classList.toggle('is-silent', !playing);
         if (hitEl) hitEl.disabled = !playing;
         const decoy = playing ? snoozeAt() : null;
         if (snoozeEl) {
           snoozeEl.hidden = !decoy;
           if (decoy) { snoozeEl.style.left = DECOY_SPOTS[decoy.slot][0] + '%'; snoozeEl.style.top = DECOY_SPOTS[decoy.slot][1] + '%'; }
         }
-        text(query('.alarm-count'), '알람 끄기 ' + model.completed + ' / ' + model.total);
         text(query('.wake-percent'), Math.floor(model.wake) + '%');
         const fill = query('.wake-track i'); if (fill) fill.style.width = model.wake + '%';
-        root.querySelectorAll('.alarm-volume i').forEach((bar, i) => bar.classList.toggle('is-on', !silenced && level >= i / 5 + .04));
+        query('.wake-meter')?.setAttribute('aria-valuenow', String(model.wake));
       } else if (kind === 'typing') renderTyping();
       else if (kind === 'revision') {
         text(query('.mini-revision-count'), '수정 ' + model.completed + ' / ' + model.total);
@@ -1202,9 +1169,9 @@ Ctrl+F 또는 Cmd+F로 아래 구역 제목을 검색하면 해당 부분을 찾
         }
         if (bossSight) { bossSight.style.width = BOSS_SPOT_RANGE * 2 / 8 + '%'; bossSight.style.left = point.x / 8 + '%'; bossSight.style.top = point.y / 4.4 + '%'; bossSight.classList.toggle('is-alert', !!point.alert); }
         if (managerSight) { managerSight.style.width = MGR_SPOT_RANGE * 2 / 8 + '%'; managerSight.style.left = mpoint.x / 8 + '%'; managerSight.style.top = mpoint.y / 4.4 + '%'; managerSight.classList.toggle('is-alert', !!mpoint.alert); }
-        text(query('.mini-collision-count'), '붙잡힌 횟수 ' + model.collisions);
+        text(query('.mini-collision-count'), '충돌 ' + model.collisions);
       }
-      text(query('.mini-live'), model.message || (kind === 'alarm' ? '이불 속의 나를 눌러 일으키고, 알람은 3번 눌러 꺼요.' : kind === 'train' ? '일어나려는 승객을 먼저 발견해 보세요.' : kind === 'typing' ? '부장님에게 보낼 문장 세 개. 하나씩 정확하게.' : kind === 'revision' ? '두 값이 다른 줄만 누르면 돼요.' : '방향키 또는 WASD로 움직여요.'));
+      text(query('.mini-live'), model.message || (kind === 'alarm' ? '눈 떠. 출근해야지!' : kind === 'train' ? '저 사람, 내리려나?' : kind === 'typing' ? '세 문장만 보내면 된다.' : kind === 'revision' ? asked ? '물어보길 잘했네. 여기만 고치자.' : '아침에 물어볼걸… 전부 다시 봐야겠네.' : '조용히… 문까지만 가자.'));
     }
     function start() {
       if (destroyed || started || !['ready', 'playing'].includes(model.status)) return false;
@@ -1212,6 +1179,7 @@ Ctrl+F 또는 Cmd+F로 아래 구역 제목을 검색하면 해당 부분을 찾
       if (kind === 'revision' && model.completed === model.total) return finish(true);
       render(); publish();
       if (inputNode) inputNode.focus({ preventScroll: true });
+      if (kind === 'alarm') query('.wake-hit')?.focus({ preventScroll: true });
       return true;
     }
     function getSnapshot() { return clone(model); }
@@ -1219,32 +1187,24 @@ Ctrl+F 또는 Cmd+F로 아래 구역 제목을 검색하면 해당 부분을 찾
       if (destroyed || started) return false;
       try {
         const s = clone(snapshot);
-        if (!s || ![VERSION, PRE_KEYBOARD_VERSION].includes(s.version) || s.kind !== kind || s.asked !== asked || !Number.isInteger(s.seed) || s.seed < 0 || s.seed > 4294967295 || !['ready', 'playing'].includes(s.status)) return false;
+        if (!s || ![VERSION, PRE_WAKE_VERSION, PRE_KEYBOARD_VERSION].includes(s.version) || s.kind !== kind || s.asked !== asked || !Number.isInteger(s.seed) || s.seed < 0 || s.seed > 4294967295 || !['ready', 'playing'].includes(s.status)) return false;
+        if (s.version < VERSION && ['alarm', 'revision'].includes(kind)) return false;
         if (Number.isInteger(options.seed) && s.seed !== (options.seed >>> 0)) return false;
-        const oldRevision = s.version === PRE_KEYBOARD_VERSION && kind === 'revision' && !asked;
-        const base = makeModel(kind, asked, s.seed, oldRevision ? 12 : REVISION_EXTRA_ERRORS);
+        const base = makeModel(kind, asked, s.seed);
         if (s.durationMs !== base.durationMs || s.total !== base.total || !Number.isFinite(s.elapsedMs) || s.elapsedMs < 0 || s.elapsedMs >= s.durationMs || !Number.isInteger(s.completed) || s.completed < 0 || s.completed >= s.total || !Number.isInteger(s.wrongClicks) || s.wrongClicks < 0 || s.wrongClicks > 10000 || typeof s.message !== 'string' || s.message.length > 300) return false;
         if (s.status === 'ready' && (s.elapsedMs !== 0 || s.completed !== 0)) return false;
         if (kind === 'alarm') {
-          if (JSON.stringify(s.snooze) !== JSON.stringify(base.snooze) || !Number.isFinite(s.wake) || s.wake < 0 || s.wake > 100 || !Number.isFinite(s.quietUntilMs) || s.quietUntilMs < 0 || s.quietUntilMs > s.elapsedMs + ALARM_QUIET_MS + 1) return false;
+          if (JSON.stringify(s.snooze) !== JSON.stringify(base.snooze) || !Number.isInteger(s.wake) || s.wake < 0 || s.wake >= 100 || s.wake !== s.completed) return false;
           if (!Array.isArray(s.wrongSlots) || new Set(s.wrongSlots).size !== s.wrongSlots.length || s.wrongSlots.some(i => !Number.isInteger(i) || i < 0 || i >= base.snooze.length)) return false;
         }
         if (kind === 'train' && JSON.stringify(s.schedule) !== JSON.stringify(base.schedule)) return false;
         if (kind === 'typing' && (typeof s.value !== 'string' || s.value.length > 1000 || !Number.isInteger(s.submissions) || s.submissions < 0 || s.submissions > 10000)) return false;
         if (kind === 'revision') {
           if (JSON.stringify(s.cells) !== JSON.stringify(base.cells)) return false;
-          const slots = value => Array.isArray(value) && new Set(value).size === value.length && value.every(i => Number.isInteger(i) && i >= 0 && i < PAPER.length);
+          const slots = value => Array.isArray(value) && new Set(value).size === value.length && value.every(i => Number.isInteger(i) && i >= 0 && i < s.cells.length);
           if (!slots(s.correctedSlots) || !slots(s.wrongSlots) || s.correctedSlots.length !== s.completed || s.correctedSlots.some(i => s.cells[i].expected === s.cells[i].value) || s.wrongSlots.some(i => s.cells[i].expected !== s.cells[i].value)) return false;
         }
         if (kind === 'escape' && (!s.player || !Number.isFinite(s.player.x) || !Number.isFinite(s.player.y) || blocked(s.player) || !Number.isInteger(s.collisions) || s.collisions < 0 || s.collisions > 10000 || !Number.isFinite(s.graceUntilMs) || s.graceUntilMs < 0 || s.graceUntilMs > s.elapsedMs + 550)) return false;
-        if (oldRevision) {
-          const current = makeModel(kind, asked, s.seed);
-          s.cells = current.cells;
-          s.total = current.total;
-          s.correctedSlots = s.correctedSlots.filter(i => s.cells[i].expected !== s.cells[i].value);
-          s.completed = s.correctedSlots.length;
-          s.message = '';
-        }
         if (kind === 'escape') {
           const b = s.boss;
           if (!b || !Number.isFinite(b.x) || !Number.isFinite(b.y)) s.boss = { x: bossAt(s.elapsedMs).x, y: bossAt(s.elapsedMs).y, alert: false, lostMs: 0, spotted: 0 };
@@ -1266,14 +1226,7 @@ Ctrl+F 또는 Cmd+F로 아래 구역 제목을 검색하면 해당 부분을 찾
   }
   return { create, version: VERSION, sentences: SENTENCES.slice(), board: clone(BOARD), bossAt };
 });
-
-
-
-/* 3. 공간과 캐릭터는 world.js에서 그립니다. */
-
-/* 4. 화면·버튼·저장 */
 ;
-/* 화면, 입력, 저장을 연결합니다. */
 (function () {
   'use strict';
   const $ = id => document.getElementById(id);
@@ -1284,16 +1237,16 @@ Ctrl+F 또는 Cmd+F로 아래 구역 제목을 검색하면 해당 부분을 찾
   const NAME_KEY = 'boss-p5-name-v1';
   const DIG_CLICKS = 10;
   const BEER_CLICKS = 10;
-  const AUTO_RESET_MS = 180000;      // 3분 동안 아무 반응이 없으면 처음으로 (저장도 지움)
+  const AUTO_RESET_MS = 180000;
   const activeScreens = ['choice', 'result', 'mini-ready', 'mini', 'mini-result', 'ending', 'dig', 'beer'];
   const storyScreens = ['choice', 'result', 'mini-ready', 'mini-result'];
   const kinds = ['alarm', 'train', 'typing', 'revision', 'escape'];
   const miniCopy = {
-    alarm: { title: '5분만… 아니, 일어나자.', context: '침대 위 월요일 아침', guide: '이불 속의 나를 연타해서 잠을 깨고, 울리는 알람은 3번 눌러 끄세요. 잠이 계속 쏟아져서 게이지가 줄어요.', note: '‘5분만 더’ 이불을 누르면 시간이 2초 줄고 잠이 쏟아져요. 알람 소리는 갈수록 커져요.', start: '눈을 뜬다', timer: '지각까지' },
-    train: { title: '저 자리, 내가 앉는다.', context: '출근길 지하철', guide: '잠깐 비는 자리를 먼저 누르세요. 한 번만 앉으면 성공입니다.', note: '좌석 위치는 그대로예요. 사람 있는 자리를 누르면 시간이 2초 줄어요.', start: '빈자리를 노린다', timer: '내릴 때까지' },
-    typing: { title: '오타 없이, 마감 전에.', context: '첫 자료 작성', guide: '30초 안에 예시 문장 세 개를 키보드로 그대로 입력하세요.', note: '띄어쓰기·마침표까지 맞추고 Enter 또는 제출을 누르세요.', start: '자료를 작성한다', timer: '제출 마감' },
-    revision: { title: '최종의 최종의 최종본.', context: '수정 요청', guide: '한 줄씩 비교하세요. 기준이 247명인데 내 자료가 274명이면, 그 줄을 눌러 고치세요.', note: '같은 줄을 누르면 시간이 2초 줄어요.', start: '수정본을 연다', timer: '수정 마감' },
-    escape: { title: '6시 전에, 문 밖으로.', context: '퇴근 직전', guide: '방향키 또는 WASD로 움직이세요. 부장이 쫓아오니 붙잡히지 말고 오른쪽 위 출구로 가세요.', note: '가구에 부딪히면 내 자리부터 다시, 부장에게 붙잡히면 그대로 실패예요.', start: '가방을 든다', timer: '6시까지' }
+    alarm: { title: '일어나야 해!', context: '기상 미션', controls: '클릭 연타 · 7초', guide: '이불 속 나를 눌러 잠 깨기 100% 달성', note: '‘5분만 더’를 누르면 잠 깨기 −20%, 남은 시간 −1초', start: '일어나기', timer: '남은 시간' },
+    train: { title: '빈자리 사수', context: '출근길', controls: '좌석 클릭 · 15초', guide: '빈자리가 생기면 먼저 눌러 앉기', note: '사람이 있는 자리를 누르면 남은 시간 −2초', start: '자리 잡기', timer: '도착까지' },
+    typing: { title: '자료 작성', context: '오전 업무', controls: '키보드 · Enter', guide: '30초 안에 예시 문장 3개 입력', note: '띄어쓰기와 문장부호까지 맞춰야 제출됩니다.', start: '작성 시작', timer: '제출까지' },
+    revision: { title: '자료 수정', context: '오후 업무', controls: '줄 클릭 · 20초', guide: '‘기준’과 값이 다른 8곳을 찾아 수정', note: '맞는 줄을 누르면 남은 시간 −2초', start: '수정 시작', timer: '마감까지' },
+    escape: { title: '칼퇴 작전', context: '퇴근 직전', controls: '방향키 / WASD', guide: '부장과 과장을 피해 오른쪽 위 출구로 이동', note: '가구에 부딪히면 내 자리로, 잡히면 실패', start: '퇴근하기', timer: '6시까지' }
   };
   const els = {
     stage: $('stage'), title: $('title-screen'), dialogue: $('dialogue'), receipt: $('receipt-screen'), ending: $('ending-screen'), world: $('world-view'),
@@ -1315,7 +1268,6 @@ Ctrl+F 또는 Cmd+F로 아래 구역 제목을 검색하면 해당 부분을 찾
   function read(key) { try { return localStorage.getItem(key); } catch (_) { return null; } }
   function write(key, value) { try { localStorage.setItem(key, value); } catch (_) { /* 저장 없이도 플레이할 수 있습니다. */ } }
   function remove(key) { try { localStorage.removeItem(key); } catch (_) {} }
-  /* 플레이어 이름: '나' 대신 입력한 이름으로 부릅니다. */
   let playerName = (read(NAME_KEY) || '').trim().slice(0, 8);
   window.__playerName = playerName;
   const nm = () => playerName || '나';
@@ -1327,16 +1279,15 @@ Ctrl+F 또는 Cmd+F로 아래 구역 제목을 검색하면 해당 부분을 찾
     return out;
   }
   function error(message) {
-    $('error-message').textContent = typeof message === 'string' ? message : '장면을 불러오지 못했어요. 다시 불러와 주세요.';
+    $('error-message').textContent = typeof message === 'string' ? message : '장면을 불러오지 못했습니다. 다시 시도해 주세요.';
     ready = false; $('error-overlay').hidden = false; $('loading-note').hidden = true;
   }
   $('reload-button').addEventListener('click', () => location.reload());
-  if (!window.BossStory || !window.BossMinigames || !window.BossArtwork) { error('게임 파일을 준비하지 못했어요. 다시 불러와 주세요.'); return; }
+  if (!window.BossStory || !window.BossMinigames || !window.BossArtwork) { error('게임 파일을 불러오지 못했습니다. 페이지를 새로고침해 주세요.'); return; }
   game = window.BossStory.createGame(); state = game.getState();
   soundEnabled = read(SOUND_KEY) !== 'off';
   musicEnabled = read(MUSIC_KEY) !== 'off';
 
-  // 배경 음악의 목표 음량·속도를 정합니다. 실제 값은 아래 타이머가 부드럽게 따라갑니다.
   function musicMood() {
     const burialScene = state.screen === 'dig' || (state.screen === 'ending' && state.ending && state.ending.id === 'burial');
     if (state.stage === 'burial-blackout') return { vol: .12, rate: .8 };
@@ -1361,7 +1312,6 @@ Ctrl+F 또는 Cmd+F로 아래 구역 제목을 검색하면 해당 부분을 찾
     if (muddyUntil && performance.now() >= muddyUntil) { muddyUntil = 0; musicTarget = musicMood(); }
   }, 50);
 
-  // 낮은 클릭음, 짧은 반응음, 장면 전환음을 각각 합성합니다.
   const soundCues = {
     click: { notes: [440], wave: 'triangle', gain: .045, length: .065, bend: .66 },
     correct: { notes: [660, 880], wave: 'sine', gain: .050, length: .16, step: .055 },
@@ -1397,7 +1347,6 @@ Ctrl+F 또는 Cmd+F로 아래 구역 제목을 검색하면 해당 부분을 찾
     if (audio.state === 'suspended') audio.resume().catch(() => {});
     return audio;
   }
-  // 한 개의 소리 재료: 파형 + (선택) 필터 · 음정 변화 · 떨림(비브라토)
   function voice(o) {
     const at = audio.currentTime + (o.at || 0), len = o.len || .3;
     const osc = audio.createOscillator(), amp = audio.createGain();
@@ -1425,7 +1374,6 @@ Ctrl+F 또는 Cmd+F로 아래 구역 제목을 검색하면 해당 부분을 찾
     osc.onended = () => { osc.disconnect(); amp.disconnect(); if (lfo) { lfo.disconnect(); lfoGain.disconnect(); } };
     osc.start(at); osc.stop(at + len + .02);
   }
-  // 흙·바람 같은 잡음 재료
   function noise(o) {
     if (!noiseBuffer) {
       noiseBuffer = audio.createBuffer(1, audio.sampleRate, audio.sampleRate);
@@ -1446,7 +1394,6 @@ Ctrl+F 또는 Cmd+F로 아래 구역 제목을 검색하면 해당 부분을 찾
     src.start(at, Math.random() * .5); src.stop(at + len + .02);
   }
   const darkCues = {
-    // 스트레스가 오른 선택: 슬픈 트롬본 "와~ 와~ 와~ 와아…" + 서로 부딪히는 낮은 불협화음 + 쿵
     stressUp() {
       [[311, 0, .26], [293, .29, .26], [277, .58, .26]].forEach(([freq, at, len]) =>
         voice({ type: 'sawtooth', freq, to: freq * .96, at, len, gain: .05, attack: .03,
@@ -1458,7 +1405,6 @@ Ctrl+F 또는 Cmd+F로 아래 구역 제목을 검색하면 해당 부분을 찾
       voice({ type: 'triangle', freq: 139, at: .05, len: 1.5, gain: .03, attack: .08 });
       voice({ type: 'sine', freq: 95, to: 38, at: 0, len: .28, gain: .12, attack: .004 });
     },
-    // 상사 매장 결말: 조종(弔鐘) + 낮은 드론 + 차가운 바람
     burialEnd() {
       voice({ type: 'sawtooth', freq: 55, at: 0, len: 3.2, gain: .06, attack: .5, filter: { from: 150, q: 1 } });
       voice({ type: 'sawtooth', freq: 58.3, at: 0, len: 3.2, gain: .06, attack: .5, filter: { from: 150, q: 1 } });
@@ -1469,21 +1415,17 @@ Ctrl+F 또는 Cmd+F로 아래 구역 제목을 검색하면 해당 부분을 찾
       });
       noise({ type: 'bandpass', from: 420, to: 180, q: 1.2, len: 3, gain: .028, attack: .6 });
     },
-    // 흙 한 삽: 퍽 — 흙이 쏟아지는 잡음 + 둔한 쿵
     dig() {
       const low = 1 - Math.min(digCount, 9) * .035;
       noise({ type: 'lowpass', from: 1100 * low, to: 260, q: .8, len: .24, gain: .16, attack: .006 });
       noise({ type: 'bandpass', from: 2400, to: 900, q: .9, len: .1, gain: .035, attack: .003, at: .02 });
       voice({ type: 'sine', freq: 118 * low, to: 46, len: .2, gain: .16, attack: .004 });
     },
-    // 맥주: 캔 따는 소리, 꼴깍(두 번 삼키는 소리), 마지막의 '크으~'
-    // 알람: 삐삐삐삐. 시간이 지날수록 커지고 불협화음이 섞입니다. 누르면 '탁' 하고 눌러 끄는 소리.
     ring() {
       const g = .026 + ringLevel * .05;
       for (let i = 0; i < 4; i++) voice({ type: 'square', freq: 1760, len: .06, gain: g, at: i * .1, attack: .002 });
       if (ringLevel > .45) for (let i = 0; i < 4; i++) voice({ type: 'square', freq: 1865, len: .06, gain: g * .8, at: i * .1 + .02, attack: .002 });
     },
-    // 이불을 걷고 몸을 일으키는 소리: 천 스치는 소리 + 올라가는 '으쌰' 음
     wake() {
       noise({ type: 'bandpass', from: 1800, to: 700, q: .9, len: .12, gain: .05, attack: .004 });
       voice({ type: 'triangle', freq: 200 + wakeLevel * 280, to: 260 + wakeLevel * 360, len: .11, gain: .1, attack: .004 });
@@ -1492,7 +1434,6 @@ Ctrl+F 또는 Cmd+F로 아래 구역 제목을 검색하면 해당 부분을 찾
       noise({ type: 'lowpass', from: 1500, to: 300, q: .8, len: .12, gain: .14, attack: .003 });
       voice({ type: 'triangle', freq: 330, to: 110, len: .14, gain: .14, attack: .003 });
     },
-    // 시간이 얼마 남지 않았을 때: 째깍 소리
     tick() { voice({ type: 'square', freq: 880, len: .05, gain: .05, attack: .002 }); },
     tickUrgent() { voice({ type: 'square', freq: 1180, len: .06, gain: .08, attack: .002 }); voice({ type: 'square', freq: 740, len: .07, gain: .06, at: .1, attack: .002 }); },
     canOpen() {
@@ -1557,13 +1498,13 @@ Ctrl+F 또는 Cmd+F로 아래 구역 제목을 검색하면 해당 부분을 찾
   function canPlay() { return hasFocus() && !state.paused && !els.confirm.open && !els.cases.open && !els.name.open && !els.intro.open; }
   function menuStatus() {
     const homeButton = $('home-button');
-    homeButton.textContent = state.screen === 'title' ? '어느 평범한 월요일' : '처음으로';
+    homeButton.textContent = state.screen === 'title' ? '어느 평범한 월요일' : '시작 화면';
     homeButton.disabled = state.screen === 'title';
     homeButton.setAttribute('aria-label', homeButton.disabled ? '어느 평범한 월요일' : '처음으로 · 진행을 저장하고 시작 화면으로');
     $('continue-button').hidden = !saved; $('continue-button').disabled = !ready;
     $('start-button').disabled = !ready; $('case-button').disabled = !ready;
-    $('collection-status').textContent = '발견한 결말 ' + new Set(records()).size + ' / 2';
-    $('save-hint').textContent = saved ? '지난번 멈춘 곳부터 이어갈 수 있어요.' : '';
+    $('collection-status').textContent = '엔딩 ' + new Set(records()).size + ' / 2';
+    $('save-hint').textContent = saved ? '이전 플레이 기록이 있습니다.' : '';
     $('sound-button').setAttribute('aria-pressed', String(soundEnabled));
     $('sound-button').title = soundEnabled ? '효과음 켜짐' : '효과음 꺼짐';
     $('music-button').setAttribute('aria-pressed', String(musicEnabled));
@@ -1633,7 +1574,7 @@ Ctrl+F 또는 Cmd+F로 아래 구역 제목을 검색하면 해당 부분을 찾
     mini = runtime; miniKey = key;
     if (pendingMini) {
       const candidate = pendingMini; pendingMini = null;
-      if (!runtime.restore(candidate)) { error('저장한 미니게임을 이어오지 못했어요. 제목에서 새 하루를 시작해 주세요.'); return; }
+      if (!runtime.restore(candidate)) { error('저장 기록을 불러오지 못했습니다. 새로 시작해 주세요.'); return; }
     }
     runtime.start();
   }
@@ -1666,7 +1607,6 @@ Ctrl+F 또는 Cmd+F로 아래 구역 제목을 검색하면 해당 부분을 찾
     const worldOptions = $('world-options');
     worldOptions.replaceChildren();
     if (!choice) return;
-    // 같은 선택을 대화창과 공간 속 클릭 위치에서 실행합니다.
     const anchors = {
       elevator: [[30, 14, 28, 44], [72, 14, 19, 44]],
       question: [[65, 24, 13, 28], [30, 42, 14, 27]],
@@ -1676,7 +1616,6 @@ Ctrl+F 또는 Cmd+F로 아래 구역 제목을 검색하면 해당 부분을 찾
       const button = document.createElement('button'); button.type = 'button'; button.className = 'choice-button';
       const marker = document.createElement('span'); marker.className = 'choice-mark'; marker.textContent = index === 0 ? 'A' : 'B'; marker.setAttribute('aria-hidden', 'true');
       const copy = document.createElement('span'), label = document.createElement('span'); label.className = 'choice-label'; label.textContent = option.label; copy.append(label);
-      if (option.detail) { const detail = document.createElement('span'); detail.className = 'choice-detail'; detail.textContent = option.detail; copy.append(detail); }
       button.append(marker, copy);
       const preview = () => { if (canPlay()) art?.setPreview(index); };
       const clearPreview = () => art?.setPreview(-1);
@@ -1706,10 +1645,9 @@ Ctrl+F 또는 Cmd+F로 아래 구역 제목을 검색하면 해당 부분을 찾
       }
     });
   }
-  // 틀린 곳을 눌러 시간이 줄어든 순간: 남은 시간 칸이 붉게 흔들리고 "−2초"가 뜹니다.
-  function showPenalty(ms) {
+  function showPenalty(ms = 2000) {
     const chip = $('timer-penalty'), box = chip.closest('.timer');
-    chip.textContent = '−' + ((ms || PENALTY_MS) / 1000) + '초';
+    chip.textContent = `−${ms / 1000}초`;
     chip.classList.remove('is-shown'); box.classList.remove('is-hit'); void chip.offsetWidth;
     chip.classList.add('is-shown'); box.classList.add('is-hit');
     clearTimeout(showPenalty.timer); showPenalty.timer = setTimeout(() => box.classList.remove('is-hit'), 600);
@@ -1741,11 +1679,11 @@ Ctrl+F 또는 Cmd+F로 아래 구역 제목을 검색하면 해당 부분을 찾
       row.append(name, points);
       list.append(row);
     }
-    addRow(s.caseId ? '한 장면 플레이 시작' : '집에서 출발', initial + '점');
-    s.history.forEach(item => {
-      let label = item.type === 'choice' ? item.label : item.title;
-      if (typeof item.success === 'boolean') label += item.success ? ' · 성공' : ' · 실패';
-      const delta = item.actualDelta;
+    addRow(s.caseId ? '장면 시작' : '오늘 아침', initial + '점');
+    s.history.forEach(entry => {
+      let label = entry.type === 'choice' ? entry.label : entry.title;
+      if (typeof entry.success === 'boolean') label += entry.success ? ' · 성공' : ' · 실패';
+      const delta = entry.actualDelta;
       addRow(label, (delta > 0 ? '+' : '') + delta);
     });
     $('receipt-ending').textContent = s.ending.title;
@@ -1753,13 +1691,12 @@ Ctrl+F 또는 Cmd+F로 아래 구역 제목을 검색하면 해당 부분을 찾
     $('receipt-title').focus({ preventScroll: true });
     saved = null; remove(SAVE_KEY);
   }
-  /* 영수증 연출: 스트레스가 낮으면 반짝이는 칭찬, 높으면 흔들리고 붉게 무너지는 경고 */
   const receiptTiers = [
-    { max: 25, id: 'great', stamp: '여유 만점', verdict: '오늘은 정말 잘 버텼어요. 마음에 여유가 남아 있어요.' },
-    { max: 45, id: 'good', stamp: '무난한 하루', verdict: '꽤 괜찮은 하루였어요. 숨 쉴 틈이 있었네요.' },
-    { max: 65, id: 'mid', stamp: '조금 지침', verdict: '평범하게 피곤한 월요일. 오늘은 일찍 쉬어요.' },
-    { max: 85, id: 'bad', stamp: '위험한 하루', verdict: '꽤 많이 쌓였어요. 어딘가에서 터질 수도 있었어요.' },
-    { max: 101, id: 'worst', stamp: '번아웃 직전', verdict: '한계치에 가까웠어요. 오늘 밤은 아무것도 하지 말아요.' }
+    { max: 25, id: 'great', stamp: '여유 만점', verdict: '오늘은 좀 살 만했다.' },
+    { max: 45, id: 'good', stamp: '무난한 하루', verdict: '이 정도면 무난했지.' },
+    { max: 65, id: 'mid', stamp: '조금 지침', verdict: '오늘은 일찍 자야겠다.' },
+    { max: 85, id: 'bad', stamp: '인내심 바닥', verdict: '한 번만 더 불렀으면 진짜…' },
+    { max: 101, id: 'worst', stamp: '한계 도달', verdict: '아무 말도 듣고 싶지 않다.' }
   ];
   let receiptRaf = 0;
   function receiptFx(score) {
@@ -1801,6 +1738,7 @@ Ctrl+F 또는 Cmd+F로 아래 구역 제목을 검색하면 해당 부분을 찾
     $('ending-clock').textContent = s.clock;
     $('ending-title').textContent = e.title;
     $('ending-subtitle').textContent = e.subtitle;
+    $('ending-subtitle').hidden = !e.subtitle;
     $('ending-line').textContent = say(e.text);
     const call = $('ending-call');
     call.hidden = !e.call;
@@ -1816,16 +1754,15 @@ Ctrl+F 또는 Cmd+F로 아래 구역 제목을 검색하면 해당 부분을 찾
     rememberEnding(e.id);
     $('ending-title').focus({ preventScroll: true });
   }
-  /* 집에서 한 캔: 누를 때마다 맥주가 점점 커지고 '꼴깍' 소리가 납니다 */
   function renderBeer(fresh) {
     if (fresh) { beerCount = Math.min(beerCount, BEER_CLICKS); }
     const done = beerCount >= BEER_CLICKS;
     $('beer-count').textContent = beerCount + ' / ' + BEER_CLICKS;
     $('beer-meter').value = beerCount;
     $('beer-ground').disabled = state.paused || done;
-    $('beer-hint').textContent = done ? '크으— 이거지.' : beerCount ? '꼴깍, 한 모금 더' : '맥주를 누르세요';
+    $('beer-hint').textContent = done ? '크으…' : beerCount ? '한 모금 더' : '맥주 마시기';
     $('beer-skip-button').textContent = done ? '캔을 내려놓는다' : '넘기기';
-    $('beer-tool-label').textContent = done ? '오늘 하루가 이 한 모금에 다 녹았다.' : '맥주를 누를 때마다 한 모금씩, 꼴깍.';
+    $('beer-tool-label').textContent = done ? '오늘은 이걸로 끝.' : '맥주를 눌러 마시기';
     $('beer-glass').style.setProperty('--grow', (1 + beerCount * .1).toFixed(2));
     $('beer-glass').classList.toggle('is-full', done);
   }
@@ -1843,12 +1780,11 @@ Ctrl+F 또는 Cmd+F로 아래 구역 제목을 검색하면 해당 부분을 찾
     $('dig-count').textContent = digCount + ' / ' + DIG_CLICKS;
     $('dig-meter').value = digCount;
     $('dig-ground').disabled = state.paused || digCount >= DIG_CLICKS;
-    $('dig-hint').textContent = digCount >= DIG_CLICKS ? '오늘 일은 정말 끝났다.' : '흙을 덮는다';
+    $('dig-hint').textContent = digCount >= DIG_CLICKS ? '끝났다.' : '흙을 덮는다';
     $('dig-skip-button').textContent = digCount >= DIG_CLICKS ? '삽을 내려놓는다' : '넘기기';
-    $('dig-tool-label').textContent = digCount >= DIG_CLICKS ? '이제, 진짜 집에 가자.' : '누를 때마다 한 삽씩 흙이 덮입니다.';
+    $('dig-tool-label').textContent = digCount >= DIG_CLICKS ? '이제 가자.' : '화단을 눌러 흙 덮기';
     art?.setDig(digCount);
   }
-  /* 스트레스 지수: '내 상태' 칸과 미니게임 머리말에 실시간으로 보여 줍니다. */
   const stressLevel = v => v >= 81 ? 'edge' : v >= 61 ? 'tired' : 'calm';
   function paintStress(value) {
     const shown = Math.round(value), level = stressLevel(value);
@@ -1880,7 +1816,6 @@ Ctrl+F 또는 Cmd+F로 아래 구역 제목을 검색하면 해당 부분을 찾
     };
     stressAnim = requestAnimationFrame(step);
   }
-  // 스트레스가 오른 순간: 화면 전체가 회색 안개로 가라앉았다가 천천히 걷힙니다.
   function stressFog(delta) {
     const fog = $('stress-fog');
     fog.style.setProperty('--fog', String(Math.max(.55, Math.min(1, .5 + delta / 40))));
@@ -1894,8 +1829,8 @@ Ctrl+F 또는 Cmd+F로 아래 구역 제목을 검색하면 해당 부분을 찾
     const r = reports[s.mini.kind];
     if (s.mini.kind === 'typing') return '완성한 문장 ' + (r.completed || 0) + ' / 3';
     if (s.mini.kind === 'revision') return '수정한 부분 ' + (r.completed || 0) + ' / ' + (r.total || s.mini.total || 0);
-    if (s.mini.kind === 'alarm') return s.miniResults.alarm ? '알람을 끄고 일어났다. 아직 졸리다.' : '다시 잠들어 버렸다. 귀가 아프다.';
-    if (s.mini.kind === 'train') return s.miniResults.train ? '빈자리를 먼저 잡았다.' : '자리는 결국 내 것이 아니었다.';
+    if (s.mini.kind === 'alarm') return s.miniResults.alarm ? '기상 성공' : '기상 실패';
+    if (s.mini.kind === 'train') return s.miniResults.train ? '자리 확보' : '입석 당첨';
     return '';
   }
   function render(nextState) {
@@ -1904,7 +1839,6 @@ Ctrl+F 또는 Cmd+F로 아래 구역 제목을 검색하면 해당 부분을 찾
     const key = state.screen + ':' + state.sequenceId;
     const changed = key !== screenKey;
     if (changed) { screenKey = key; }
-    // 이번 화면 전환에서 스트레스가 바뀌었는지 확인합니다(이어하기·처음으로 갈 때는 연출 없음).
     let stressEntry = null;
     if (state.screen === 'title') lastHistoryLen = 0;
     else {
@@ -1931,7 +1865,7 @@ Ctrl+F 또는 Cmd+F로 아래 구역 제목을 검색하면 해당 부분을 찾
     if (state.paused && mini) mini.releaseControls();
     $('story-clock').textContent = state.clock || '08:42';
     const hasChoices = state.screen === 'choice';
-    els.choices.hidden = $('world-options').hidden = !hasChoices; els.choiceHeading.hidden = !hasChoices;
+    els.choices.hidden = $('world-options').hidden = !hasChoices; els.choiceHeading.hidden = true;
     $('story-actions').hidden = !inStory || hasChoices || state.screen === 'mini-ready';
     $('mini-ready-actions').hidden = state.screen !== 'mini-ready';
     if (ready) updatePortraits();
@@ -1946,7 +1880,7 @@ Ctrl+F 또는 Cmd+F로 아래 구역 제목을 검색하면 해당 부분을 찾
         els.dialogue.style.setProperty('--reveal-ms', ms + 'ms');
       } else if ($('dialogue-text').dataset.full !== fullText) { revealText($('dialogue-text'), fullText, true); }
       $('choice-heading').textContent = hasChoices ? choice.title || '' : '';
-      $('condition-line').textContent = hasChoices && state.condition ? state.condition.line : '';
+      $('condition-line').textContent = '';
       $('self-portrait').hidden = false;
       if (changed) {
         if (hasChoices) renderChoices(choice);
@@ -1962,16 +1896,23 @@ Ctrl+F 또는 Cmd+F로 아래 구역 제목을 검색하면 해당 부분을 찾
       $('mini-guide').hidden = state.screen !== 'mini-ready';
       if (state.screen === 'mini-ready') {
         const c = miniCopy[state.mini.kind];
-        $('mini-guide').textContent = c.guide; $('mini-guide').dataset.game = state.mini.kind; $('mini-ready-note').dataset.game = state.mini.kind; $('mini-ready-note').textContent = c.note; $('mini-start-button').textContent = c.start;
+        const isRevision = state.mini.kind === 'revision';
+        $('mini-guide').dataset.game = state.mini.kind;
+        $('mini-ready-note').dataset.route = isRevision ? (state.mini.asked ? 'confirmed' : 'unchecked') : '';
+        $('mini-guide-title').textContent = c.title;
+        $('mini-guide-controls').textContent = c.controls;
+        $('mini-guide-goal').textContent = c.guide;
+        $('mini-guide-warning').textContent = c.note;
+        $('mini-ready-note').hidden = !isRevision;
+        $('mini-ready-note').textContent = isRevision
+          ? (state.mini.asked ? '기준 확인 완료 · 10개 항목 검토' : '기준 미확인 · 20개 항목 전부 재검토') : '';
+        $('mini-start-button').textContent = c.start;
         $('action-note').textContent = '';
-        if (state.caseNote && state.caseId && state.mini.kind === (state.caseId === 'revision-extreme' ? 'revision' : state.caseId)) $('condition-line').textContent = state.caseNote;
-        if (state.mini.kind === 'revision') $('mini-ready-note').textContent =
-          (state.mini.durationMs / 1000) + '초 안에 다른 줄 ' + state.mini.total + '개를 찾으세요.';
       }
       const isCaseResult = !!state.caseId && state.stage !== 'burial-blackout' && ['result', 'mini-result'].includes(state.screen);
       $('case-exit-button').hidden = !isCaseResult;
-      $('action-note').textContent = isCaseResult ? '여기서 마치거나 다음 장면으로 이어갈 수 있어요.' : '';
-      $('next-button').textContent = isCaseResult && state.actionLabel === '계속' ? '이어서 진행' : state.actionLabel || '계속';
+      $('action-note').textContent = '';
+      $('next-button').textContent = isCaseResult && state.actionLabel === '계속' ? '이어서 진행' : state.actionLabel === '계속' ? '다음' : state.actionLabel || '다음';
     } else els.prop.hidden = true;
     if (state.screen === 'mini') {
       const c = miniCopy[state.mini.kind]; $('mini-context').textContent = c.context; $('mini-title').textContent = c.title;
@@ -1993,51 +1934,26 @@ Ctrl+F 또는 Cmd+F로 아래 구역 제목을 검색하면 해당 부분을 찾
     syncMusic();
     fitLayout();
   }
-  /* 한 화면에 맞추기: 스크롤 없이 모든 장면이 화면 안에 들어오도록 크기를 조절합니다. */
   function fitLayout() {
-    const stage = els.stage; if (!stage) return;
-    const H = stage.clientHeight; if (!H) return;
-    const tight = H < 330;
-    for (const [el, frac] of [[els.dialogue, tight ? .5 : .62], [els.ending, tight ? .6 : .66], [els.dig, .5], [els.beer, .5]]) {
-      if (!el) continue;
-      el.style.zoom = '';
-      if (el.hidden) continue;
-      const h = el.getBoundingClientRect().height, max = H * frac;
-      if (h > max && max > 80) el.style.zoom = String(Math.max(.5, max / h));
+    const screen = els.mini, content = $('mini-inner');
+    if (!screen || !content || screen.hidden) return;
+    const padding = getComputedStyle(screen);
+    const availableHeight = screen.clientHeight - parseFloat(padding.paddingTop) - parseFloat(padding.paddingBottom);
+    const availableWidth = screen.clientWidth - parseFloat(padding.paddingLeft) - parseFloat(padding.paddingRight);
+    if (availableHeight < 100 || availableWidth < 1) return;
+    let contentWidth = Math.min(availableWidth, 1180);
+    let bestWidth = contentWidth, shortestHeight = Infinity;
+    for (let attempt = 0; attempt < 6; attempt++) {
+      content.style.setProperty('--mini-w', `${Math.round(contentWidth)}px`);
+      const contentHeight = content.getBoundingClientRect().height;
+      if (contentHeight < shortestHeight) { shortestHeight = contentHeight; bestWidth = contentWidth; }
+      if (contentHeight <= availableHeight || contentWidth <= 340) break;
+      contentWidth = Math.max(340, contentWidth * availableHeight / contentHeight * .985);
     }
-    const rec = els.receipt.querySelector('.stress-receipt'), acts = els.receipt.querySelector('.receipt-actions');
-    if (rec && acts) {
-      rec.style.zoom = acts.style.zoom = '';
-      if (!els.receipt.hidden) {
-        const cs = getComputedStyle(els.receipt), avail = els.receipt.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - 14;
-        const total = rec.getBoundingClientRect().height + acts.getBoundingClientRect().height;
-        if (total > avail && avail > 120) rec.style.zoom = acts.style.zoom = String(Math.max(.45, avail / total));
-      }
-    }
-    fitMini();
-  }
-  function fitMini() {
-    const el = els.mini, inner = $('mini-inner'); if (!el || !inner) return;
-    inner.style.zoom = '';
-    if (el.hidden) return;
-    const cs = getComputedStyle(el);
-    const availH = el.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
-    const availW = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-    if (availH < 100) return;
-    let w = Math.min(availW, 1180), bestW = w, bestH = Infinity;
-    for (let i = 0; i < 6; i++) {
-      inner.style.setProperty('--mini-w', Math.round(w) + 'px');
-      const h = inner.getBoundingClientRect().height;
-      if (h < bestH - .5) { bestH = h; bestW = w; }
-      if (h <= availH || w <= 340) break;
-      w = Math.max(340, w * availH / h * .985);
-    }
-    inner.style.setProperty('--mini-w', Math.round(bestW) + 'px');
-    if (bestH > availH) inner.style.zoom = String(Math.max(.4, availH / bestH));
+    content.style.setProperty('--mini-w', `${Math.round(bestWidth)}px`);
   }
   window.addEventListener('resize', () => fitLayout());
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitLayout());
-  /* 글자가 '쫘라락' 쏟아지듯 나타나는 효과. 글자 자리는 처음부터 잡혀 있어 화면이 흔들리지 않습니다. */
   const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function revealText(el, text, force) {
     if (!force && el.dataset.full === text) return 0;
@@ -2091,32 +2007,15 @@ Ctrl+F 또는 Cmd+F로 아래 구역 제목을 검색하면 해당 부분을 찾
     closeDialog(els.name);
     openIntro();
   }
-  /* 처음 시작할 때 한 번: 게임 방법 안내 (4쪽) */
-  const introPages = [
-    { title: () => '오늘의 목표는 ‘무사 퇴근’', items: [
-      '월요일 아침부터 저녁까지 이어지는 <b>이야기 게임</b>이에요.',
-      '<b>스트레스를 줄이고, 무사히 퇴근하는 것</b>이 목표예요.',
-      '스트레스가 <b>100</b>까지 차오르면… 큰일이 벌어져요.' ] },
-    { title: () => '내 스트레스를 확인하세요', gauge: true, items: [
-      '화면 <b>오른쪽 위 ‘내 상태’</b>에서 내 스트레스 수치를 볼 수 있어요.',
-      '숫자는 <b>낮을수록 좋아요.</b> 올라가거나 내려갈 때마다 바로 바뀌어요.' ] }
-  ];
-  let introPage = 0;
-  function renderIntro() {
-    const page = introPages[introPage], last = introPage === introPages.length - 1;
-    $('intro-step').textContent = '게임 방법 ' + (introPage + 1) + ' / ' + introPages.length;
-    $('intro-title').textContent = page.title();
-    const gauge = page.gauge ? '<div class="intro-gauge" aria-hidden="true"><span>내 상태 · 스트레스</span><b>50<small> / 100</small></b><i><em></em></i></div>' : '';
-    $('intro-body').innerHTML = gauge + page.items.map(item => '<p>' + item + '</p>').join('');
-    $('intro-dots').innerHTML = introPages.map((_, i) => '<i' + (i === introPage ? ' class="on"' : '') + '></i>').join('');
-    $('intro-prev').style.visibility = introPage ? 'visible' : 'hidden';
-    $('intro-next').textContent = last ? '출근하러 가기 →' : '다음 →';
+  function openIntro() {
+    $('intro-step').textContent = '게임 안내';
+    $('intro-title').textContent = '오늘의 목표: 무사 퇴근';
+    $('intro-body').innerHTML = '<div class="intro-gauge" aria-hidden="true"><span>스트레스</span><b>60<small> / 100</small></b><i><em></em></i></div><p>선택과 미니게임 결과에 따라 스트레스가 바뀝니다.</p><p><b>스트레스가 100이 되기 전에 무사히 퇴근하세요.</b></p>';
+    $('intro-next').textContent = '시작하기';
+    openDialog(els.intro);
     $('intro-next').focus({ preventScroll: true });
   }
-  function openIntro() { introPage = 0; openDialog(els.intro); renderIntro(); }
-  $('intro-prev').addEventListener('click', () => { if (introPage > 0) { introPage -= 1; renderIntro(); } });
   $('intro-next').addEventListener('click', () => {
-    if (introPage < introPages.length - 1) { introPage += 1; renderIntro(); return; }
     closeDialog(els.intro); beginNew();
   });
   els.intro.addEventListener('cancel', event => event.preventDefault());
@@ -2193,7 +2092,6 @@ Ctrl+F 또는 Cmd+F로 아래 구역 제목을 검색하면 해당 부분을 찾
     persist(true);
   });
 
-  // 어느 장면이든 3분 동안 아무 입력(클릭·키보드·터치·마우스 이동)이 없으면 처음 화면으로 돌아갑니다.
   let lastActivityAt = Date.now(), lastMouse = '';
   function markActivity() { lastActivityAt = Date.now(); }
   for (const type of ['pointerdown', 'keydown', 'input', 'touchstart', 'wheel']) {
@@ -2251,4 +2149,3 @@ Ctrl+F 또는 Cmd+F로 아래 구역 제목을 검색하면 해당 부분을 찾
   render(state); requestAnimationFrame(clock);
   window.bossPrototype = Object.freeze({ getState: () => game.getState() });
 }());
-

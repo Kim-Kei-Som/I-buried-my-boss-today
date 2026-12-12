@@ -4,9 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#211c2b">
-  <meta name="description" content="택시를 탈까, 계단으로 뛸까. 선택과 네 번의 미니게임으로 버티는 직장인의 하루. 나는 오늘 상사를 묻었다.">
+  <meta name="description" content="월요일, 출근부터 퇴근까지. 스트레스를 관리하며 하루를 버티는 이야기 게임.">
   <title>나는 오늘 상사를 묻었다</title>
   <link rel="icon" href="data:,">
+  <link rel="preload" href="assets/fonts/Galmuri11.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/Galmuri11-Bold.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/SUIT-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/SUIT-Medium.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -25,8 +29,8 @@
           <p id="chapter-label" class="chapter-label"></p>
           <span id="story-clock" class="story-clock">08:42</span>
           <div class="player-status">
-            <div id="stress-readout" class="stress-readout" data-level="calm" role="meter" aria-label="내 상태 · 스트레스 지수" aria-valuemin="0" aria-valuemax="100" aria-valuenow="60">
-              <span class="stress-label">내 상태 · 스트레스</span>
+            <div id="stress-readout" class="stress-readout" data-level="calm" role="meter" aria-label="스트레스 지수" aria-valuemin="0" aria-valuemax="100" aria-valuenow="60">
+              <span class="stress-label">스트레스</span>
               <div class="stress-line"><strong id="stress-value">60</strong><small>/ 100</small><i id="stress-delta" class="stress-delta" aria-hidden="true"></i></div>
               <div class="stress-bar" aria-hidden="true"><i id="stress-fill"></i></div>
             </div>
@@ -80,10 +84,10 @@
           <div class="start-controls">
             <button id="start-button" class="button button-primary" disabled>출근하기 <span aria-hidden="true">→</span></button>
             <button id="continue-button" class="button button-secondary" hidden disabled>이어하기</button>
-            <button id="case-button" class="button button-secondary" disabled>한 장면 플레이</button>
+            <button id="case-button" class="button button-secondary" disabled>미니게임 선택</button>
           </div>
           <div class="title-notes">
-            <span id="collection-status" class="collection-status">발견한 결말 0 / 2</span>
+            <span id="collection-status" class="collection-status">엔딩 0 / 2</span>
             <p id="save-hint" class="quiet-note"></p>
           </div>
         </div>
@@ -102,14 +106,21 @@
           </div>
           <div class="dialogue-side">
             <div id="choices" class="choices" hidden></div>
-            <div id="mini-guide" class="mini-guide" hidden></div>
+            <div id="mini-guide" class="mini-guide" hidden>
+              <p id="mini-ready-note" class="mini-route-note"></p>
+              <div class="mini-guide-heading">
+                <strong id="mini-guide-title"></strong>
+                <span id="mini-guide-controls"></span>
+              </div>
+              <p id="mini-guide-goal"></p>
+              <p id="mini-guide-warning"></p>
+            </div>
             <div id="story-actions" class="story-actions" hidden>
               <p id="action-note" class="quiet-note"></p>
               <button id="case-exit-button" class="text-control" hidden>여기까지</button>
-              <button id="next-button" class="button button-primary">계속</button>
+              <button id="next-button" class="button button-primary">다음</button>
             </div>
             <div id="mini-ready-actions" class="story-actions" hidden>
-              <p id="mini-ready-note" class="quiet-note"></p>
               <button id="mini-start-button" class="button button-primary">시작하기</button>
             </div>
           </div>
@@ -169,98 +180,95 @@
             <p id="ending-subtitle" class="ending-subtitle"></p>
           </div>
           <dl class="ending-metrics">
-            <div><dt>마지막 시각</dt><dd id="ending-clock"></dd></div>
+            <div><dt>시각</dt><dd id="ending-clock"></dd></div>
           </dl>
         </header>
         <div class="ending-content">
           <p id="ending-line" class="ending-line"></p>
           <div id="ending-call" class="ending-call" hidden>
-            <span class="ec-icon" aria-hidden="true">📱</span>
+            <span class="ec-icon" aria-hidden="true">☎</span>
             <div class="ec-body"><strong id="ending-call-name"></strong><span id="ending-call-line"></span></div>
-            <span class="ec-heart" aria-hidden="true">♥</span>
           </div>
         </div>
         <div class="ending-actions">
           <button id="dig-button" class="button button-primary" hidden>삽을 든다</button>
-          <button id="beer-button" class="button button-primary" hidden>집에 가서 맥주 한 캔 🍺</button>
-          <button id="view-receipt" class="button button-primary">오늘의 영수증 보기</button>
+          <button id="beer-button" class="button button-primary" hidden>맥주 한 캔</button>
+          <button id="view-receipt" class="button button-primary">결과 보기</button>
         </div>
       </section>
 
       <section id="dig-screen" class="dig-screen" hidden aria-labelledby="dig-title">
         <div class="dig-heading">
-          <div><p class="eyebrow">마지막 삽질</p><h2 id="dig-title">오늘은, 여기까지.</h2></div>
+          <div><p class="eyebrow">마지막 삽질</p><h2 id="dig-title">이제 끝내자.</h2></div>
           <div class="dig-progress"><span id="dig-count">0 / 10</span><meter id="dig-meter" min="0" max="10" value="0" aria-label="진행한 횟수"></meter></div>
         </div>
-        <p id="dig-tool-label">땅을 누를 때마다 흙을 한 삽씩 덮습니다.</p>
-        <div class="story-actions"><p class="quiet-note">이제 끝내자.</p><button id="dig-skip-button" class="button button-secondary">넘기기</button></div>
+        <p id="dig-tool-label">화단을 눌러 흙 덮기</p>
+        <div class="story-actions"><button id="dig-skip-button" class="button button-secondary">넘기기</button></div>
       </section>
 
       <section id="beer-screen" class="dig-screen beer-screen" hidden aria-labelledby="beer-title">
         <div class="dig-heading">
-          <div><p class="eyebrow">퇴근 후 한 캔</p><h2 id="beer-title">오늘 하루, 고생했어.</h2></div>
+          <div><p class="eyebrow">퇴근 후 한 캔</p><h2 id="beer-title">드디어 집이다.</h2></div>
           <div class="dig-progress"><span id="beer-count">0 / 10</span><meter id="beer-meter" min="0" max="10" value="0" aria-label="마신 횟수"></meter></div>
         </div>
-        <p id="beer-tool-label">맥주를 누를 때마다 한 모금씩, 꼴깍.</p>
-        <div class="story-actions"><p class="quiet-note">천천히 마셔도 괜찮다.</p><button id="beer-skip-button" class="button button-secondary">넘기기</button></div>
+        <p id="beer-tool-label">맥주를 눌러 마시기</p>
+        <div class="story-actions"><p class="quiet-note">한 모금만 더.</p><button id="beer-skip-button" class="button button-secondary">넘기기</button></div>
       </section>
 
       <section id="pause-overlay" class="pause-overlay" hidden aria-labelledby="pause-title">
-        <p class="eyebrow">잠깐 쉬어 가도 괜찮다</p><h2 id="pause-title">월요일도 잠시 정지.</h2>
-        <p>이야기와 미니게임 시간이 함께 멈췄어요.</p>
+        <p class="eyebrow">PAUSE</p><h2 id="pause-title">일시정지</h2>
+        <p>준비되면 이어서 하세요.</p>
         <button id="resume-button" class="button button-primary">계속하기</button>
       </section>
       <section id="error-overlay" class="error-overlay" role="alert" hidden>
-        <h2>화면을 준비하지 못했어요.</h2><p id="error-message"></p><button id="reload-button" class="button button-primary">다시 불러오기</button>
+        <h2>게임을 불러오지 못했습니다.</h2><p id="error-message"></p><button id="reload-button" class="button button-primary">다시 불러오기</button>
       </section>
-      <p id="loading-note" class="loading-note">출근길을 준비하는 중…</p>
+      <p id="loading-note" class="loading-note">불러오는 중…</p>
     </main>
   </div>
   <dialog id="case-dialog" aria-labelledby="case-title">
-    <h2 id="case-title">어디부터 해볼까?</h2>
-    <p class="quiet-note">궁금한 장면부터 바로 플레이할 수 있어요.</p>
+    <h2 id="case-title">미니게임 선택</h2>
+    <p class="quiet-note">플레이할 장면을 선택하세요.</p>
     <div class="case-list">
-      <button data-case="alarm"><strong>침대 위 아침 알람</strong><span>알람을 끄고, 이불 속에서 몸을 일으키기.</span></button>
-      <button data-case="train"><strong>출근길 지하철</strong><span>빈자리는 망설이는 동안 사라진다.</span></button>
-      <button data-case="typing"><strong>첫 자료 작성</strong><span>키보드로 세 문장, 오타 없이 보내기.</span></button>
-      <button data-case="revision"><strong>질문하고 시작한 수정</strong><span>기준은 확인했다. 이제 틀린 곳을 찾자.</span></button>
-      <button data-case="revision-extreme"><strong>질문 없이 시작한 수정</strong><span>20초 안에 다른 줄 8개를 찾아보세요.</span></button>
-      <button data-case="escape"><strong>퇴근 직전</strong><span>여섯 시 전에 출구에 닿을 수 있을까.</span></button>
+      <button data-case="alarm"><strong>잠 깨기</strong><span>‘5분만 더’를 피해 클릭하기</span></button>
+      <button data-case="train"><strong>빈자리 사수</strong><span>빈 좌석을 먼저 눌러 앉기</span></button>
+      <button data-case="typing"><strong>자료 작성</strong><span>예시 문장 3개 입력하기</span></button>
+      <button data-case="revision"><strong>자료 수정 · 기준 확인</strong><span>확인한 항목만 빠르게 수정하기</span></button>
+      <button data-case="revision-extreme"><strong>자료 수정 · 기준 미확인</strong><span>전체 자료를 다시 대조하기</span></button>
+      <button data-case="escape"><strong>칼퇴 작전</strong><span>부장과 과장을 피해 출구까지 이동하기</span></button>
     </div>
     <button id="case-close-button" class="text-control">닫기</button>
   </dialog>
   <dialog id="name-dialog" class="name-dialog" aria-labelledby="name-title">
     <form id="name-form" autocomplete="off">
       <p class="eyebrow">월요일 08:42 · 출근 카드</p>
-      <h2 id="name-title">오늘 출근하는 사람의 이름은?</h2>
-      <p class="quiet-note">이야기 속에서 ‘나’ 대신 이 이름으로 불러 드려요.</p>
+      <h2 id="name-title">이름을 입력하세요</h2>
+      <p class="quiet-note">게임에서 사용할 이름입니다. 최대 8자</p>
       <label class="name-field">
         <span class="name-badge" aria-hidden="true">NAME</span>
         <input id="name-input" type="text" maxlength="8" placeholder="이름을 입력하세요" aria-label="이름" required>
       </label>
       <div class="confirm-actions">
-        <button type="submit" id="name-submit" class="button button-primary">출근 카드 찍기 <span aria-hidden="true">→</span></button>
+        <button type="submit" id="name-submit" class="button button-primary">확인 <span aria-hidden="true">→</span></button>
       </div>
     </form>
   </dialog>
   <dialog id="intro-dialog" class="name-dialog intro-dialog" aria-labelledby="intro-title">
-    <p class="eyebrow" id="intro-step">게임 방법 1 / 4</p>
+    <p class="eyebrow" id="intro-step">게임 안내</p>
     <h2 id="intro-title"></h2>
     <div id="intro-body" class="intro-body"></div>
-    <div id="intro-dots" class="intro-dots" aria-hidden="true"></div>
     <div class="confirm-actions intro-actions">
-      <button type="button" id="intro-prev" class="button button-secondary">← 이전</button>
-      <button type="button" id="intro-next" class="button button-primary">다음 →</button>
+      <button type="button" id="intro-next" class="button button-primary">시작하기</button>
     </div>
   </dialog>
   <dialog id="confirm-dialog" aria-labelledby="confirm-title">
-    <h2 id="confirm-title">새로운 하루를 시작할까요?</h2>
-    <p id="confirm-text">이어 하던 하루 대신 새로 시작해요.</p>
-    <div class="confirm-actions"><button id="confirm-cancel" class="button button-secondary">계속하기</button><button id="confirm-accept" class="button button-primary">새로 시작하기</button></div>
+    <h2 id="confirm-title">새로 시작할까요?</h2>
+    <p id="confirm-text">진행 중인 게임은 지워집니다.</p>
+    <div class="confirm-actions"><button id="confirm-cancel" class="button button-secondary">계속하기</button><button id="confirm-accept" class="button button-primary">새로 시작</button></div>
   </dialog>
   <div id="stress-fog" class="stress-fog" aria-hidden="true"><span class="fog-cloud fog-a"></span><span class="fog-cloud fog-b"></span></div>
   <audio id="music-track" src="assets/audio/monday-bgm.mp3" preload="auto" loop hidden></audio>
-  <noscript>이 게임은 JavaScript를 켜면 플레이할 수 있어요.</noscript>
+  <noscript>JavaScript를 허용해야 게임을 실행할 수 있습니다.</noscript>
   <img id="actor-atlas" src="assets/images/monday-actors.png" alt="" hidden>
   <script src="libraries/p5.min.js"></script>
   <script src="world.js"></script>
