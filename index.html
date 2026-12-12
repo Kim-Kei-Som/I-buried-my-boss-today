@@ -12,7 +12,7 @@
   <link rel="preload" href="assets/fonts/Galmuri14.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/SUIT-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/SUIT-Medium.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=20261212-gameplay">
+  <link rel="stylesheet" href="style.css?v=20261213-finish">
 </head>
 <body>
   <div class="game-shell">
@@ -85,7 +85,7 @@
           <div class="start-controls">
             <button id="start-button" class="button button-primary" disabled>출근하기 <span aria-hidden="true">→</span></button>
             <button id="continue-button" class="button button-secondary" hidden disabled>이어하기</button>
-            <button id="case-button" class="button button-secondary" disabled>장면 선택</button>
+            <button id="case-button" class="button button-secondary" disabled>골라서 시작</button>
           </div>
           <div class="title-notes">
             <span id="collection-status" class="collection-status">엔딩 0 / 2</span>
@@ -242,11 +242,11 @@
     </main>
   </div>
   <dialog id="case-dialog" aria-labelledby="case-title">
-    <h2 id="case-title">장면 선택</h2>
+    <h2 id="case-title">골라서 시작</h2>
     <p class="quiet-note">고른 장면부터 이어서 플레이합니다.</p>
     <nav class="case-tabs" role="tablist" aria-label="장면 종류">
       <button id="case-tab-mini" role="tab" data-case-tab="mini" aria-controls="case-group-mini" aria-selected="true">미니게임</button>
-      <button id="case-tab-choice" role="tab" data-case-tab="choice" aria-controls="case-group-choice" aria-selected="false" tabindex="-1">선택 장면</button>
+      <button id="case-tab-choice" role="tab" data-case-tab="choice" aria-controls="case-group-choice" aria-selected="false" tabindex="-1">이야기</button>
     </nav>
     <div class="case-groups">
       <section id="case-group-mini" class="case-group" data-case-group="mini" role="tabpanel" aria-labelledby="case-tab-mini"><header class="case-chapter"><h3>미니게임</h3><p>도전할 미니게임을 고르세요.</p></header><div class="case-list">
@@ -254,9 +254,9 @@
         <button data-case="train"><strong>빈자리 사수</strong><span>지하철에서 자리 잡기</span></button>
         <button data-case="typing"><strong>자료 작성</strong><span>부장에게 메일 보내기</span></button>
         <button data-case="revision"><strong>자료 수정</strong><span>기준표와 다른 값 찾기</span></button>
-        <button data-case="escape"><strong>칼퇴 작전</strong><span>눈치 보며 출구까지</span></button>
+        <button data-case="escape"><strong>칼퇴 작전</strong><span>6시 전에 사무실 탈출</span></button>
       </div></section>
-      <section id="case-group-choice" class="case-group" data-case-group="choice" role="tabpanel" aria-labelledby="case-tab-choice" hidden><header class="case-chapter"><h3>선택 장면</h3><p>그때 다르게 골랐다면?</p></header><div class="case-list">
+      <section id="case-group-choice" class="case-group" data-case-group="choice" role="tabpanel" aria-labelledby="case-tab-choice" hidden><header class="case-chapter"><h3>이야기</h3><p>그때 다르게 골랐다면?</p></header><div class="case-list">
         <button data-case="elevator"><strong>엘리베이터 앞</strong><span>기다릴까, 계단으로 갈까?</span></button>
         <button data-case="question"><strong>첫 업무</strong><span>기준을 물어볼까?</span></button>
         <button data-case="help"><strong>지수의 부탁</strong><span>동료를 도와줄까, 내 것부터 할까?</span></button>
@@ -279,7 +279,7 @@
     </form>
   </dialog>
   <dialog id="intro-dialog" class="name-dialog intro-dialog" aria-labelledby="intro-title">
-    <p class="eyebrow" id="intro-step">게임 안내</p>
+    <div class="name-dialog-top"><p class="eyebrow" id="intro-step">게임 안내</p><button type="button" id="intro-close" class="text-control" aria-label="게임 안내 닫고 시작 화면으로 돌아가기">닫기</button></div>
     <h2 id="intro-title"></h2>
     <div id="intro-body" class="intro-body"></div>
     <div class="confirm-actions intro-actions">
@@ -308,10 +308,10 @@
   <noscript>JavaScript를 허용해야 게임을 실행할 수 있습니다.</noscript>
   <img id="actor-atlas" src="assets/images/monday-actors.png" alt="" hidden>
   <script src="libraries/p5.min.js"></script>
-  <script src="world.js?v=20261212-gameplay"></script>
-  <script src="libraries/qrcode.js?v=20261212-gameplay"></script>
-  <script src="outcome.js?v=20261212-gameplay"></script>
-  <script src="ending-card.js?v=20261212-gameplay"></script>
-  <script src="sketch.js?v=20261212-gameplay"></script>
+  <script src="world.js?v=20261213-finish"></script>
+  <script src="libraries/qrcode.js?v=20261213-finish"></script>
+  <script src="outcome.js?v=20261213-finish"></script>
+  <script src="ending-card.js?v=20261213-finish"></script>
+  <script src="sketch.js?v=20261213-finish"></script>
 </body>
 </html>

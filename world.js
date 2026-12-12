@@ -1322,17 +1322,22 @@
     for(let i=0;i<8;i++) rect(ctx,73+i*44+Math.sin(t*.9+i)*7,64+rnd(i+90)*72+Math.sin(t*2+i)*3,1,1,'#fbd992c7');
   }
   function coffeeFlutter(ctx,t) {
-    light(ctx,194,104,93,62,'#f5d1bc',.12);
-    for(const [index,[x,y]] of [[187,66],[215,76],[251,55]].entries()) {
-      const drift=reducedMotion?0:Math.sin(t*1.4+index*1.8)*3;
-      const glow=reducedMotion?.72:.55+.2*Math.sin(t*2+index);
-      ctx.save(); ctx.globalAlpha=glow;
-      pixels(ctx,x,y+drift,['11.11','11111','.111.','..1..'],{1:'#f6bdc6'},1);
+    light(ctx,194,104,93,62,'#f5d1bc',.14);
+    const hearts=[[132,81,1.7,0],[180,65,1.1,.12],[151,58,.95,.24],
+      [267,70,1.7,.08],[209,58,1.1,.2],[257,96,.95,.32]];
+    for(const [x,y,size,delay] of hearts) {
+      const beat=(t+delay)%1.7;
+      const pulse=reducedMotion?0:Math.max(0,1-Math.abs(beat-.14)/.12,1-Math.abs(beat-.42)/.12);
+      const scale=size*(1+pulse*.2);
+      ctx.save(); ctx.globalAlpha=.85+pulse*.15;
+      pixels(ctx,x-scale*3.5,y-scale*3,['.11.11.','1221221','1222221','.12221.','..121..','...1...'],
+        {1:'#bd7294',2:'#ffd0df'},scale);
+      rect(ctx,x-scale*1.5,y-scale*1.6,scale,scale,'#fff0e9');
       ctx.restore();
     }
-    for(const [x,y] of [[173,58],[228,64],[262,78]]) star(ctx,x,y,'#ffdfad');
-    rect(ctx,153,94,4,2,'#edaab1a6'); rect(ctx,164,94,3,2,'#edaab1a6');
-    rect(ctx,224,82,3,2,'#edaab1a6'); rect(ctx,236,82,3,2,'#edaab1a6');
+    for(const [x,y] of [[119,72],[177,51],[216,47],[280,81]]) star(ctx,x,y,'#ffe7b3');
+    rect(ctx,153,94,4,2,'#edaab1b8'); rect(ctx,164,94,3,2,'#edaab1b8');
+    rect(ctx,224,82,3,2,'#edaab1b8'); rect(ctx,236,82,3,2,'#edaab1b8');
   }
   function vision(ctx,name,t,data,preview,dug,progress,beer) {
     const self=(x,y,opts={})=>character(ctx,x,y,'player',opts);

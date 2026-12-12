@@ -169,7 +169,7 @@
         revision: frame('revision', '부장', asked
           ? '아까 같이 본 기준표 있죠?\n그 기준대로 여섯 군데만 고쳐 주세요.'
           : '기준이 다른데 왜 안 물어봤어요?\n아홉 군데 고쳐서 다시 보내 주세요.', { sfx: 'message', tone: 'tense' }),
-        escape: frame('last', '나', '가방 챙겼고… 부장님은 저쪽.\n지금 나가면 된다.', { sfx: 'door', tone: 'tense' })
+        escape: frame('last', '나', '6시까지 20초.\n오늘은 무조건 칼퇴한다.', { sfx: 'door', tone: 'tense' })
       };
       const clocks = { alarm: '08:30', train: '08:50', typing: '09:30', revision: '16:50', escape: '17:59:40' };
       const chapters = { alarm: '아침 알람', train: '출근길 지하철', typing: '첫 자료 작성', revision: '수정 요청', escape: '칼퇴 작전' };
@@ -330,7 +330,7 @@
         storyState.stress = 60;
         storyState.flags.asked = true; storyState.flags.helped = false;
         storyState.assumedFlags = ['route', 'asked', 'helped', 'train', 'typing', 'revision'];
-        storyState.caseNote = '보낼 건 다 보냈다. 부장님 오기 전에 나가자.'; enterMini('escape');
+        storyState.caseNote = '6시까지 20초 남았다. 문만 나가면 칼퇴다.'; enterMini('escape');
       }
       return accepted(['startCase', id]);
     }
@@ -412,7 +412,8 @@
   if (global) global.BossMinigames = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
-  const VERSION = 10;
+  const VERSION = 11;
+  const PRE_CORRIDOR_VERSION = 10;
   const PRE_CAPTURE_RESET_VERSION = 9;
   const PRE_RANDOM_ALARM_VERSION = 8;
   const PRE_REACTIVE_ALARM_VERSION = 7;
@@ -468,7 +469,8 @@
       { x: 486, y: 90, w: 24, h: 210, label: '서류장' },
       { x: 540, y: 230, w: 26, h: 110, label: '책장' },
       { x: 634, y: 260, w: 26, h: 110, label: '책장' },
-      { x: 690, y: 150, w: 24, h: 290, label: '책장' }
+      { x: 690, y: 150, w: 24, h: 290, label: '책장' },
+      { x: 548, y: 0, w: 24, h: 94, label: '서류장' }
     ] };
   // 과장: 감시 원은 작지만 훨씬 빠릅니다. 복도(x=600)를 왕복하며 순찰합니다.
   const MGR_SPOT_RANGE = 92, MGR_LOSE_RANGE = 150, MGR_LOSE_MS = 700;
@@ -1260,8 +1262,8 @@
       if (destroyed || started) return false;
       try {
         const s = clone(snapshot);
-        if (!s || ![VERSION, PRE_CAPTURE_RESET_VERSION, PRE_RANDOM_ALARM_VERSION, PRE_REACTIVE_ALARM_VERSION, CHANGED_CONTENT_VERSION, ORIGINAL_VERSION, PRE_KEYBOARD_VERSION].includes(s.version) || s.kind !== kind || s.asked !== asked || !Number.isInteger(s.seed) || s.seed < 0 || s.seed > 4294967295 || !['ready', 'playing'].includes(s.status)) return false;
-        if (['alarm', 'escape'].includes(kind) && s.version !== VERSION) return false;
+        if (!s || ![VERSION, PRE_CORRIDOR_VERSION, PRE_CAPTURE_RESET_VERSION, PRE_RANDOM_ALARM_VERSION, PRE_REACTIVE_ALARM_VERSION, CHANGED_CONTENT_VERSION, ORIGINAL_VERSION, PRE_KEYBOARD_VERSION].includes(s.version) || s.kind !== kind || s.asked !== asked || !Number.isInteger(s.seed) || s.seed < 0 || s.seed > 4294967295 || !['ready', 'playing'].includes(s.status)) return false;
+        if (kind === 'alarm' && s.version < PRE_CORRIDOR_VERSION || kind === 'escape' && s.version !== VERSION) return false;
         if (s.version === CHANGED_CONTENT_VERSION && ['typing', 'revision'].includes(kind)) return false;
         if (Number.isInteger(options.seed) && s.seed !== (options.seed >>> 0)) return false;
         const base = makeModel(kind, asked, s.seed);
@@ -1328,7 +1330,7 @@
     train: { title: '빈자리 사수', context: '출근길', controls: '15초', input: '마우스 클릭', guide: '빈자리가 생기면 바로 앉기', note: '잘못 누르면 남은 시간 2초 감소', start: '자리 잡기', timer: '도착까지' },
     typing: { title: '자료 작성', context: '오전 업무', controls: '30초', input: '키보드 입력', guide: '예시 문장 그대로, 세 번 전송하기', note: '다 썼으면 Enter · 띄어쓰기와 마침표도 그대로', start: '작성 시작', timer: '제출까지' },
     revision: { title: '자료 수정', context: '오후 업무', controls: '15초', input: '마우스 클릭', guide: '기준표와 다른 값 찾아 고치기', note: '잘못 누르면 남은 시간 2초 감소', start: '수정 시작', timer: '마감까지' },
-    escape: { title: '칼퇴 작전', context: '퇴근 직전', controls: '20초', input: '방향키 / WASD', guide: '들키지 않고 오른쪽 위 출구까지', note: '부장·과장에게 닿거나 가구에 부딪히면 내 자리로 돌아갑니다.', start: '퇴근하기', timer: '6시까지' }
+    escape: { title: '칼퇴 작전', context: '퇴근 직전', controls: '20초', input: '방향키 / WASD', guide: '6시가 되기 전에 오른쪽 위 출구로', note: '부장·과장에게 닿거나 가구에 부딪히면 내 자리로 돌아갑니다.', start: '퇴근하기', timer: '6시까지' }
   };
   const els = {
     stage: $('stage'), title: $('title-screen'), dialogue: $('dialogue'), receipt: $('receipt-screen'), ending: $('ending-screen'), world: $('world-view'),
@@ -1778,7 +1780,7 @@
       addRow(label, (delta > 0 ? '+' : '') + delta);
     });
     $('receipt-ending').textContent = s.ending.title;
-    $('receipt-relationship').hidden = !window.BossOutcome.relationship(s.flags.helped === true);
+    $('receipt-relationship').hidden = !window.BossOutcome.relationship(s.flags.helped === true, s.ending.id);
     window.EndingCard?.prepare({
       name: playerName || '나', ending: s.ending.id, stress: s.stress, clock: s.clock,
       helped: s.flags.helped === true, late: s.flags.leftOnTime === false,
@@ -2127,7 +2129,9 @@
   $('intro-next').addEventListener('click', () => {
     closeDialog(els.intro); beginNew();
   });
-  els.intro.addEventListener('cancel', event => event.preventDefault());
+  function closeIntro() { closeDialog(els.intro); $('start-button').focus(); }
+  $('intro-close').addEventListener('click', closeIntro);
+  els.intro.addEventListener('cancel', event => { event.preventDefault(); closeIntro(); });
   $('name-form').addEventListener('submit', event => { event.preventDefault(); chooseName($('name-input').value); });
   els.name.addEventListener('cancel', event => { event.preventDefault(); closeDialog(els.name); });
   $('name-close').addEventListener('click', () => { closeDialog(els.name); $('start-button').focus(); });
@@ -2232,11 +2236,13 @@
   }, { passive: true, capture: true });
   function autoReset() {
     lastActivityAt = Date.now();
-    closeDialog(els.confirm); closeDialog(els.cases); closeDialog(els.name); closeDialog(els.intro);
+    for (const dialog of document.querySelectorAll('dialog')) if (dialog.open) closeDialog(dialog);
+    if (location.hash?.startsWith('#ending=')) history.replaceState(null, '', location.pathname + location.search);
     confirmAction = null; wasPaused = false;
-    if (state.screen === 'title' && !state.paused) { render(game.getState()); return; }
-    pendingMini = null; digCount = 0; beerCount = 0; reports = {}; saved = null; remove(SAVE_KEY);
+    pendingMini = null; digCount = 0; beerCount = 0; reports = {};
     resumeBefore(() => game.restart());
+    saved = null; remove(SAVE_KEY); menuStatus();
+    $('start-button').focus();
   }
   setInterval(() => {
     if (!ready) return;

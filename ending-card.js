@@ -101,7 +101,7 @@
     const buried = result.ending === 'burial';
     const called = !buried && result.helped;
     const rating = window.BossOutcome.rating(result.stress, result.ending);
-    const relationship = window.BossOutcome.relationship(result.helped);
+    const relationship = window.BossOutcome.relationship(result.helped, result.ending);
     const exhausted = rating.id === 'edge';
     const ink = '#49384f', muted = '#89737d', paper = '#fff5df';
     const accent = ({ great: '#5c876c', good: '#5c876c', mid: '#79617e', bad: '#9a6c4e', edge: '#a67a36', worst: '#9f514f' })[rating.id];
