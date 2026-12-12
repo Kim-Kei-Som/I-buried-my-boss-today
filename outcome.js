@@ -1,6 +1,7 @@
 (function () {
   'use strict';
   const ratings = [
+    { max: 1, id: 'great', stamp: '완벽한 퇴근', verdict: '이런 날도 있네.' },
     { max: 40, id: 'good', stamp: '여유로운 퇴근', verdict: '오늘은 좀 살 만했다.' },
     { max: 70, id: 'mid', stamp: '오늘도 버텼다', verdict: '이 정도면 잘 버텼지.' },
     { max: 101, id: 'edge', stamp: '간신히 퇴근', verdict: '아슬아슬했지만, 오늘은 넘겼다.' }

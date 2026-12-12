@@ -34,7 +34,7 @@
   function initialState() {
     return { screen: 'title', stage: 'title', paused: false, act: 0, stress: 60,
       sequenceId: 'v' + VERSION + '-0-title', sequenceCounter: 0, frameIndex: 0, frame: null,
-      clock: '08:42', chapter: '어느 평범한 월요일', actionLabel: '계속', mini: null, history: [],
+      clock: '08:30', chapter: '어느 평범한 월요일', actionLabel: '계속', mini: null, history: [],
       flags: { route: null, asked: null, helped: null, leftOnTime: null },
       miniResults: { alarm: null, train: null, typing: null, revision: null, escape: null },
       caseId: null, caseNote: '', assumedFlags: [], ending: null, digCompleted: false, beerCompleted: false };
@@ -1798,18 +1798,29 @@
       receiptRaf = requestAnimationFrame(tick);
     }
     const box = $('receipt-fx'); box.replaceChildren();
-    const particles = {
-      good: { className: 'confetti', count: 42, colors: ['#f4d181', '#b8d9c2', '#e9bfd1', '#dae8f1'], seconds: 3.2 },
-      mid: { className: 'receipt-spark', count: 30, colors: ['#b28ba8', '#ddbad0', '#fff1c8'], seconds: 2.2 },
-      edge: { className: 'tension-mote', count: 24, colors: ['#9b8195', '#c2a4b2', '#ded0d6'], seconds: 1.9 },
-      worst: { className: 'ash', count: 46, colors: ['#d8344a', '#4a2a33', '#8a8a96', '#2c1c24'], seconds: 2.4 }
-    }[tier.id];
-    if (!reducedMotion) for (let index = 0; index < particles.count; index++) {
-      const piece = document.createElement('i'); piece.className = particles.className;
-      piece.style.cssText = `--x:${(Math.random() * 100).toFixed(1)}%;--y:${(12 + Math.random() * 76).toFixed(1)}%;--d:${(index % 5 * .15).toFixed(2)}s;--t:${(particles.seconds + Math.random() * 1.8).toFixed(2)}s;--r:${Math.round(Math.random() * 720 - 360)}deg;--c:${particles.colors[index % particles.colors.length]};--s:${(4 + Math.random() * 6).toFixed(1)}px;`;
-      box.append(piece);
+    const extreme = tier.id === 'great' || tier.id === 'worst';
+    if (!reducedMotion && extreme) {
+      const good = tier.id === 'great', count = good ? 54 : 46;
+      const palette = good ? ['#ffd45a', '#8fe2c2', '#ff9fb4', '#fff3b0', '#9fd2ff'] : ['#d8344a', '#4a2a33', '#8a8a96', '#2c1c24'];
+      for (let i = 0; i < count; i++) {
+        const piece = document.createElement('i');
+        piece.className = good ? 'confetti' : 'ash';
+        piece.style.cssText = '--x:' + (Math.random() * 100).toFixed(1) + '%;--d:' + (Math.random() * 2.4).toFixed(2) + 's;--t:' + (2.2 + Math.random() * 2.6).toFixed(2) + 's;--r:' + Math.round(Math.random() * 720 - 360) + 'deg;--c:' + palette[i % palette.length] + ';--s:' + (5 + Math.random() * 8).toFixed(1) + 'px;';
+        box.append(piece);
+      }
+    } else if (!reducedMotion) {
+      const particles = {
+        good: { className: 'receipt-ribbon', count: 40, colors: ['#f5cf83', '#dec1d4', '#c6e6db', '#fff4c9'], seconds: 2.6 },
+        mid: { className: 'receipt-spark', count: 36, colors: ['#a67ba3', '#dcb7d3', '#fff0ba'], seconds: 1.9 },
+        edge: { className: 'tension-mote', count: 32, colors: ['#795c78', '#ad8198', '#d6bac7'], seconds: 1.5 }
+      }[tier.id];
+      for (let index = 0; index < particles.count; index++) {
+        const piece = document.createElement('i'); piece.className = particles.className;
+        piece.style.cssText = `--x:${(Math.random() * 100).toFixed(1)}%;--y:${(10 + Math.random() * 78).toFixed(1)}%;--d:${(index % 6 * .12).toFixed(2)}s;--t:${(particles.seconds + Math.random() * 1.4).toFixed(2)}s;--r:${Math.round(Math.random() * 120 - 60)}deg;--c:${particles.colors[index % particles.colors.length]};--s:${(6 + Math.random() * 6).toFixed(1)}px;`;
+        box.append(piece);
+      }
     }
-    sound({ good: 'relief', mid: 'paper', edge: 'alert', worst: 'stressUp' }[tier.id]);
+    sound({ great: 'relief', good: 'relief', mid: 'paper', edge: 'alert', worst: 'stressUp' }[tier.id]);
   }
   function renderEnding(s) {
     const e = s.ending;
@@ -1949,7 +1960,7 @@
     $('pause-button').hidden = !activeScreens.includes(state.screen);
     $('pause-button').textContent = state.paused ? '계속하기' : '일시정지'; els.pause.hidden = !state.paused || els.confirm.open;
     if (state.paused && mini) mini.releaseControls();
-    $('story-clock').textContent = state.clock || '08:42';
+    $('story-clock').textContent = state.clock || '08:30';
     const hasChoices = state.screen === 'choice';
     els.choices.hidden = $('world-options').hidden = !hasChoices; els.choiceHeading.hidden = true;
     $('story-actions').hidden = !inStory || hasChoices || state.screen === 'mini-ready';
