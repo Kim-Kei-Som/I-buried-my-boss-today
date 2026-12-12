@@ -1,4 +1,5 @@
 ;
+;
 (function (root, factory) {
   'use strict';
   const api = factory();
@@ -14,8 +15,8 @@
   const PRE_RECEIPT_VERSION = 7;
   const PRE_WAIT_VERSION = 6;
   const CASES = ['alarm', 'train', 'typing', 'revision', 'revision-extreme', 'escape'];
-  const REVISION_EXTRA_ERRORS = 8;
-  const REVISION_ASKED_ERRORS = 8;
+  const REVISION_EXTRA_ERRORS = 9;
+  const REVISION_ASKED_ERRORS = 6;
   const KINDS = ['alarm', 'train', 'typing', 'revision', 'escape'];
   const clone = value => JSON.parse(JSON.stringify(value));
   const clamp = stress => Math.max(0, Math.min(100, stress));
@@ -165,8 +166,8 @@
         train: frame('train', '나', '탔다…!\n저 사람, 다음 역에서 내리려나?', { sfx: 'train' }),
         typing: frame('work', '나', '좋아. 이것만 쓰고 보내자.\n오타만 내지 말고.', { sfx: 'paper' }),
         revision: frame('revision', '부장', asked
-          ? '아까 확인한 기준표 있죠?\n달라진 값만 고쳐서 다시 보내 주세요.'
-          : '이 기준이 아닌데요.\n기준표 다시 보낼 테니 처음부터 확인해 주세요.', { sfx: 'message', tone: 'tense' }),
+          ? '아까 같이 본 기준표 있죠?\n그 기준대로 여섯 군데만 고쳐 주세요.'
+          : '기준이 다른데 왜 안 물어봤어요?\n아홉 군데 고쳐서 다시 보내 주세요.', { sfx: 'message', tone: 'tense' }),
         escape: frame('last', '나', '가방 챙겼고… 부장님은 저쪽.\n지금 나가면 된다.', { sfx: 'door', tone: 'tense' })
       };
       const clocks = { alarm: '08:30', train: '08:50', typing: '09:30', revision: '16:50', escape: '17:59:40' };
@@ -395,6 +396,7 @@
   return { createGame: createGame, version: VERSION, conditions: condition, miniKinds: KINDS.slice(), cases: CASES.slice() };
 });
 ;
+;
 (function (global, factory) {
   'use strict';
   const api = factory();
@@ -402,15 +404,16 @@
   if (global) global.BossMinigames = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
-  const VERSION = 6;
-  const PRE_WAKE_VERSION = 5;
+  const VERSION = 7;
+  const CHANGED_CONTENT_VERSION = 6;
+  const ORIGINAL_VERSION = 5;
   const PRE_KEYBOARD_VERSION = 4;
-  const REVISION_EXTRA_ERRORS = 8;
-  const REVISION_ASKED_ERRORS = 8;
+  const REVISION_EXTRA_ERRORS = 9;
+  const REVISION_ASKED_ERRORS = 6;
   const SENTENCES = [
-    '요청하신 자료 정리해서 보냅니다.',
-    '첨부 파일 확인 부탁드립니다.',
-    '수정 사항은 오늘 중으로 반영하겠습니다.'
+    '요청하신 자료는 기준에 맞춰 정리하여 메일로 보내겠습니다.',
+    '첨부한 문서의 수치를 확인하시고 수정할 부분을 알려주세요.',
+    '최종 자료는 확인을 마친 뒤 오늘 중으로 제출하겠습니다.'
   ];
   const PAPER = [
     ['매출 합계', '38,740', '38,470'], ['자료 기준', '11월 말', '11월 초'],
@@ -431,14 +434,11 @@
   const DECOY_SPOTS = [[28, 60], [42, 60], [34, 72], [47, 48]];
   const WAKE_LINES = ['눈 좀 떠라…', '조금만 더!', '이제 일어나자.', '거의 다 깼다!'];
   const PENALTY_MS = 2000;       // 지하철·수정 미니게임에서 틀린 곳을 누르면 잃는 시간
-  // 부장 추격: 시야에 들어오면 화난 얼굴로 바뀌고, 자기 자리 근처(LEASH)까지만 천천히 따라옵니다.
   const BOSS_SPOT_RANGE = 190;   // 이 거리 안에서, 사이에 가구가 없으면 발견
   const BOSS_LOSE_RANGE = 330;   // 이 거리 밖으로 멀어지면 놓치는 중
   const BOSS_LOSE_MS = 1600;     // 놓친 채로 이만큼 지나면 다시 평온
-  const BOSS_CHASE_SPEED = 122;  // 플레이어(172)보다는 느리지만 길을 돌아서 끝까지 따라옵니다
+  const BOSS_CHASE_SPEED = 122;
   const BOSS_RETURN_SPEED = 140;
-  const BOSS_LEASH = 250;        // 순찰 중심에서 이 이상 멀리 따라오지 않음
-  const BOSS_HOME = { x: 414, y: 230 };
   const BOSS_RADIUS = 20;
   const DIRECTIONS = { up: [0, -1], left: [-1, 0], down: [0, 1], right: [1, 0] };
   const MOVE_KEYS = { KeyW: 'up', KeyA: 'left', KeyS: 'down', KeyD: 'right',
@@ -493,12 +493,10 @@
     } else if (kind === 'typing') {
       model.value = ''; model.submissions = 0;
     } else if (kind === 'revision') {
-      const referenceRows = asked ? PAPER.slice(0, 10) : PAPER;
-      const errors = shuffled(referenceRows.length, random).slice(0, model.total);
-      model.cells = shuffled(referenceRows.length, random).map(rowIndex => {
-        const [label, expected, previousValue] = referenceRows[rowIndex];
-        const wrongValue = asked ? previousValue : expected.replace(/\d(?=\D*$)/, digit => String((Number(digit) + 1) % 10));
-        return { label, expected, value: errors.includes(rowIndex) ? (wrongValue === expected ? previousValue : wrongValue) : expected };
+      const errors = shuffled(PAPER.length, random).slice(0, model.total);
+      model.cells = shuffled(PAPER.length, random).map(rowIndex => {
+        const [label, expected, wrongValue] = PAPER[rowIndex];
+        return { label, expected, value: errors.includes(rowIndex) ? wrongValue : expected };
       });
       model.correctedSlots = []; model.wrongSlots = [];
     } else {
@@ -749,12 +747,7 @@
       if (!boss.alert && gap <= speed * dt / 1000 + .5) { boss.x = home.x; boss.y = home.y; return; }
       if (gap < .01) return;
       const step = Math.min(gap, speed * dt / 1000);
-      let nx = boss.x + dx / gap * step, ny = boss.y + dy / gap * step;
-      if (boss.alert) {
-        // 줄에 묶인 것처럼 순찰 중심에서 일정 거리까지만 따라옵니다.
-        const away = Math.hypot(nx - BOSS_HOME.x, ny - BOSS_HOME.y);
-        if (away > BOSS_LEASH) { nx = BOSS_HOME.x + (nx - BOSS_HOME.x) / away * BOSS_LEASH; ny = BOSS_HOME.y + (ny - BOSS_HOME.y) / away * BOSS_LEASH; }
-      }
+      const nx = boss.x + dx / gap * step, ny = boss.y + dy / gap * step;
       if (!bossBlocked({ x: nx, y: ny })) { boss.x = nx; boss.y = ny; }
       else if (!bossBlocked({ x: nx, y: boss.y })) boss.x = nx;
       else if (!bossBlocked({ x: boss.x, y: ny })) boss.y = ny;
@@ -843,7 +836,7 @@
           </div>
           <footer class="mini-feedback">
             <p class="mini-live" role="status" aria-live="polite"></p>
-            <p class="mini-instruction">빈자리 클릭 · 잘못 누르면 −2초</p>
+            <p class="mini-instruction">빈자리가 생기면 클릭하세요. 잘못 누르면 2초를 잃습니다.</p>
           </footer>`;
         const grid = query('.mini-seat-grid');
         seatButtons = window.BossArtwork.seats.map(({ x, y, w, h }, i) => {
@@ -899,7 +892,7 @@
           </div>
           <footer class="mini-feedback">
             <p class="mini-live" role="status" aria-live="polite"></p>
-            <p class="mini-instruction">클릭 / Enter / Space로 잠 깨기 · ‘5분만 더’는 피하기</p>
+            <p class="mini-instruction">캐릭터를 계속 클릭하세요. ‘5분만 더’는 피하세요.</p>
           </footer>`;
         [['.wake-face.is-tired', 'tired'], ['.wake-face.is-calm', 'calm']].forEach(([selector, mood]) => {
           const target = query(selector), image = new Image();
@@ -963,7 +956,7 @@
           </section>
           <footer class="mini-feedback">
             <p class="mini-live" role="status" aria-live="polite"></p>
-            <p class="mini-instruction" id="typing-instructions">예시대로 입력 후 Enter · 띄어쓰기와 마침표 주의</p>
+            <p class="mini-instruction" id="typing-instructions">입력한 뒤 Enter를 누르세요. 띄어쓰기와 마침표도 확인하세요.</p>
           </footer>`;
         inputNode = query('.mini-typing-input');
         inputNode.addEventListener('compositionstart', () => { if (active()) composing = true; });
@@ -993,7 +986,7 @@
         root.innerHTML = `
           <section class="revision-sheet" data-review="${asked ? 'confirmed' : 'unchecked'}" aria-label="자료 수정">
             <header class="revision-sheet-head"><h3>자료 수정</h3><b class="mini-revision-count"></b></header>
-            <p class="revision-branch"><strong>${asked ? '기준 확인 완료' : '기준 미확인 · 전면 재검토'}</strong><span>${asked ? '확인한 10개 항목만 대조하면 된다.' : '기준을 안 물었다. 20개 전부 다시 보자.'}</span></p>
+            <p class="revision-branch"><strong>${asked ? '기준 확인 완료' : '기준 미확인'}</strong><span>${asked ? '확인한 기준대로 비교하면 된다.' : '기준표를 보며 다시 비교하자.'}</span></p>
             <div class="mini-compare-grid">
               <div class="revision-column"><div class="revision-labels"><span>항목</span><span>기준</span><span>내 자료</span></div><div class="revision-rows"></div></div>
               <div class="revision-column"><div class="revision-labels"><span>항목</span><span>기준</span><span>내 자료</span></div><div class="revision-rows"></div></div>
@@ -1001,7 +994,7 @@
           </section>
           <footer class="mini-feedback">
             <p class="mini-live" role="status" aria-live="polite"></p>
-            <p class="mini-instruction">기준과 다른 줄 클릭 · 맞는 줄을 누르면 −2초</p>
+            <p class="mini-instruction">‘기준’과 값이 다른 줄을 클릭하세요. 맞는 줄을 누르면 2초를 잃습니다.</p>
           </footer>`;
         const columns = root.querySelectorAll('.revision-rows');
         cellButtons = model.cells.map((cell, i) => {
@@ -1036,7 +1029,7 @@
           </div>
           <footer class="mini-feedback">
             <p class="mini-live" role="status" aria-live="polite"></p>
-            <p class="mini-instruction">방향키 / WASD · 부장과 과장을 피해 오른쪽 위 출구로! <span class="escape-touch-hint">방향 버튼을 꾹 눌러 이동</span></p>
+            <p class="mini-instruction">방향키나 WASD로 움직여 오른쪽 위 출구로 나가세요. <span class="escape-touch-hint">방향 버튼을 길게 눌러 이동하세요.</span></p>
           </footer>`;
         const board = query('.mini-office-board');
         window.BossArtwork.paintOfficeMap(query('.escape-map-art'), BOARD);
@@ -1187,8 +1180,9 @@
       if (destroyed || started) return false;
       try {
         const s = clone(snapshot);
-        if (!s || ![VERSION, PRE_WAKE_VERSION, PRE_KEYBOARD_VERSION].includes(s.version) || s.kind !== kind || s.asked !== asked || !Number.isInteger(s.seed) || s.seed < 0 || s.seed > 4294967295 || !['ready', 'playing'].includes(s.status)) return false;
-        if (s.version < VERSION && ['alarm', 'revision'].includes(kind)) return false;
+        if (!s || ![VERSION, CHANGED_CONTENT_VERSION, ORIGINAL_VERSION, PRE_KEYBOARD_VERSION].includes(s.version) || s.kind !== kind || s.asked !== asked || !Number.isInteger(s.seed) || s.seed < 0 || s.seed > 4294967295 || !['ready', 'playing'].includes(s.status)) return false;
+        if (kind === 'alarm' && s.version < CHANGED_CONTENT_VERSION) return false;
+        if (s.version === CHANGED_CONTENT_VERSION && ['typing', 'revision'].includes(kind)) return false;
         if (Number.isInteger(options.seed) && s.seed !== (options.seed >>> 0)) return false;
         const base = makeModel(kind, asked, s.seed);
         if (s.durationMs !== base.durationMs || s.total !== base.total || !Number.isFinite(s.elapsedMs) || s.elapsedMs < 0 || s.elapsedMs >= s.durationMs || !Number.isInteger(s.completed) || s.completed < 0 || s.completed >= s.total || !Number.isInteger(s.wrongClicks) || s.wrongClicks < 0 || s.wrongClicks > 10000 || typeof s.message !== 'string' || s.message.length > 300) return false;
@@ -1227,6 +1221,7 @@
   return { create, version: VERSION, sentences: SENTENCES.slice(), board: clone(BOARD), bossAt };
 });
 ;
+;
 (function () {
   'use strict';
   const $ = id => document.getElementById(id);
@@ -1242,11 +1237,11 @@
   const storyScreens = ['choice', 'result', 'mini-ready', 'mini-result'];
   const kinds = ['alarm', 'train', 'typing', 'revision', 'escape'];
   const miniCopy = {
-    alarm: { title: '일어나야 해!', context: '기상 미션', controls: '클릭 연타 · 7초', guide: '이불 속 나를 눌러 잠 깨기 100% 달성', note: '‘5분만 더’를 누르면 잠 깨기 −20%, 남은 시간 −1초', start: '일어나기', timer: '남은 시간' },
-    train: { title: '빈자리 사수', context: '출근길', controls: '좌석 클릭 · 15초', guide: '빈자리가 생기면 먼저 눌러 앉기', note: '사람이 있는 자리를 누르면 남은 시간 −2초', start: '자리 잡기', timer: '도착까지' },
-    typing: { title: '자료 작성', context: '오전 업무', controls: '키보드 · Enter', guide: '30초 안에 예시 문장 3개 입력', note: '띄어쓰기와 문장부호까지 맞춰야 제출됩니다.', start: '작성 시작', timer: '제출까지' },
-    revision: { title: '자료 수정', context: '오후 업무', controls: '줄 클릭 · 20초', guide: '‘기준’과 값이 다른 8곳을 찾아 수정', note: '맞는 줄을 누르면 남은 시간 −2초', start: '수정 시작', timer: '마감까지' },
-    escape: { title: '칼퇴 작전', context: '퇴근 직전', controls: '방향키 / WASD', guide: '부장과 과장을 피해 오른쪽 위 출구로 이동', note: '가구에 부딪히면 내 자리로, 잡히면 실패', start: '퇴근하기', timer: '6시까지' }
+    alarm: { title: '잠 깨기', context: '기상 미션', controls: '마우스 클릭 · 제한 시간 7초', guide: '캐릭터를 연속으로 클릭해 잠을 깨우세요.', note: '‘5분만 더’는 피하세요. 누르면 게이지와 남은 시간이 줄어듭니다.', start: '일어나기', timer: '남은 시간' },
+    train: { title: '빈자리 사수', context: '출근길', controls: '마우스 클릭 · 제한 시간 15초', guide: '빈자리가 보이면 바로 클릭해서 앉으세요.', note: '사람이 앉아 있는 자리를 누르면 2초를 잃습니다.', start: '자리 잡기', timer: '도착까지' },
+    typing: { title: '자료 작성', context: '오전 업무', controls: '키보드 입력 · 제한 시간 30초', guide: '예시 문장 3개를 그대로 입력하고, 한 문장마다 Enter를 누르세요.', note: '띄어쓰기와 문장부호까지 맞아야 전송됩니다.', start: '작성 시작', timer: '제출까지' },
+    revision: { title: '자료 수정', context: '오후 업무', controls: '마우스 클릭 · 제한 시간 20초', guide: '‘기준’과 ‘내 자료’를 비교해 값이 다른 줄을 클릭하세요.', note: '맞는 줄을 누르면 2초를 잃습니다.', start: '수정 시작', timer: '마감까지' },
+    escape: { title: '칼퇴 작전', context: '퇴근 직전', controls: '방향키 또는 WASD', guide: '부장과 과장을 피해 오른쪽 위 출구로 나가세요.', note: '가구에 부딪히면 출발 지점으로 돌아갑니다. 잡히면 실패합니다.', start: '퇴근하기', timer: '6시까지' }
   };
   const els = {
     stage: $('stage'), title: $('title-screen'), dialogue: $('dialogue'), receipt: $('receipt-screen'), ending: $('ending-screen'), world: $('world-view'),
@@ -1760,11 +1755,10 @@
     $('beer-count').textContent = beerCount + ' / ' + BEER_CLICKS;
     $('beer-meter').value = beerCount;
     $('beer-ground').disabled = state.paused || done;
-    $('beer-hint').textContent = done ? '크으…' : beerCount ? '한 모금 더' : '맥주 마시기';
-    $('beer-skip-button').textContent = done ? '캔을 내려놓는다' : '넘기기';
-    $('beer-tool-label').textContent = done ? '오늘은 이걸로 끝.' : '맥주를 눌러 마시기';
-    $('beer-glass').style.setProperty('--grow', (1 + beerCount * .1).toFixed(2));
-    $('beer-glass').classList.toggle('is-full', done);
+    $('beer-hint').textContent = done ? '크으… 다 마셨다.' : beerCount ? '한 모금 더' : '한 모금 마시기';
+    $('beer-skip-button').textContent = done ? '잔을 내려놓는다' : '넘기기';
+    $('beer-tool-label').textContent = done ? '오늘은 이걸로 끝.' : '캐릭터를 클릭하면 맥주를 한 모금 마십니다.';
+    art?.setBeer(beerCount);
   }
   const gulpWords = ['꼴깍!', '꿀꺽', '꼴깍꼴깍', '캬~', '꼴깍!', '꿀꺽꿀꺽', '크으~', '꼴깍!', '쭈욱', '꼴깍꼴깍'];
   function gulpPop(done) {
@@ -1774,7 +1768,6 @@
     pop.style.setProperty('--dx', Math.round(Math.random() * 120 - 60) + 'px');
     pop.style.setProperty('--rot', Math.round(Math.random() * 24 - 12) + 'deg');
     layer.append(pop); setTimeout(() => pop.remove(), 1100);
-    const glass = $('beer-glass'); glass.classList.remove('is-gulp'); void glass.offsetWidth; glass.classList.add('is-gulp');
   }
   function renderDig() {
     $('dig-count').textContent = digCount + ' / ' + DIG_CLICKS;
@@ -1902,10 +1895,10 @@
         $('mini-guide-title').textContent = c.title;
         $('mini-guide-controls').textContent = c.controls;
         $('mini-guide-goal').textContent = c.guide;
-        $('mini-guide-warning').textContent = c.note;
+        $('mini-guide-warning').textContent = isRevision ? `틀린 곳은 모두 ${state.mini.total}개입니다. ${c.note}` : c.note;
         $('mini-ready-note').hidden = !isRevision;
         $('mini-ready-note').textContent = isRevision
-          ? (state.mini.asked ? '기준 확인 완료 · 10개 항목 검토' : '기준 미확인 · 20개 항목 전부 재검토') : '';
+          ? (state.mini.asked ? '기준을 미리 확인해 수정할 곳이 줄었습니다.' : '기준을 묻지 않아 수정할 곳이 늘었습니다.') : '';
         $('mini-start-button').textContent = c.start;
         $('action-note').textContent = '';
       }

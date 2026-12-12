@@ -1056,32 +1056,51 @@
     rect(ctx,344,122,16,6,'#f0c07a'); rect(ctx,346,120,3,3,'#ffe8a8'); rect(ctx,352,119,3,3,'#ffe8a8'); rect(ctx,357,121,2,2,'#ffe8a8');
     lamp(ctx,400,150);
   }
-  // 잠옷 주인공: 옆모습 걷기 그림의 윗몸을 분홍 별무늬 잠옷으로 칠해서 소파에 앉힙니다.
   let pajamaCanvas=null;
   function pajamaUpper() {
     if(pajamaCanvas) return pajamaCanvas;
-    const rows=25, c=document.createElement('canvas');   // 머리(5행)부터 허리(29행)까지
-    c.width=actorWidth*textureDensity; c.height=rows*textureDensity;
-    const g=c.getContext('2d'); g.imageSmoothingEnabled=false;
+    const canvas=document.createElement('canvas');
+    canvas.width=actorWidth*textureDensity; canvas.height=25*textureDensity;
+    const ctx=canvas.getContext('2d'), scale=textureDensity;
+    ctx.imageSmoothingEnabled=false;
+    poly(ctx,[[11,17],[20,17],[23,22],[22,25],[9,25],[9,20]].map(([x,y])=>[x*scale,y*scale]),outline);
+    rect(ctx,10*scale,18*scale,11*scale,7*scale,'#9bbbe8');
+    rect(ctx,10*scale,18*scale,2*scale,7*scale,'#c3d9f7');
+    rect(ctx,20*scale,19*scale,2*scale,6*scale,'#6f93c6');
+    for(const x of [13,17]) rect(ctx,x*scale,20*scale,scale,5*scale,'#e3efff');
+    rect(ctx,14*scale,17*scale,6*scale,2*scale,'#d6e6fb');
+    rect(ctx,16*scale,15*scale,4*scale,3*scale,'#ffd8b4');
     const slot=walkCycles.player[0];
-    g.drawImage(actorSheet,(slot%8)*actorWidth*textureDensity,(Math.floor(slot/8)*actorHeight+5)*textureDensity,c.width,c.height,0,0,c.width,c.height);
-    const img=g.getImageData(0,0,c.width,c.height), d=img.data;
-    for(let i=0;i<d.length;i+=4){
-      if(!d[i+3]) continue;
-      const r=d[i], gg=d[i+1], b=d[i+2], lum=.299*r+.587*gg+.114*b;
-      if(b>r+22 && b>=gg+8 && lum>95){ const f=Math.min(1.08,Math.max(.64,lum/172)); d[i]=150*f; d[i+1]=184*f; d[i+2]=236*f; }
-      else if(r>gg+10 && b>gg+6 && lum<125 && lum>35){ d[i]=112; d[i+1]=150; d[i+2]=206; }
-    }
-    g.putImageData(img,0,0);
-    g.globalCompositeOperation='source-atop';
-    g.fillStyle='#eaf3ff';   // 단정한 세로 줄무늬 + 앞섶 단추 선
-    for(let x=6;x<c.width-4;x+=9) g.fillRect(x,48,2,c.height-48);
-    pajamaCanvas=c; return c;
+    ctx.drawImage(actorSheet,(slot%8)*actorWidth*scale,(Math.floor(slot/8)*actorHeight+5)*scale,
+      canvas.width,17*scale,0,0,canvas.width,17*scale);
+    pajamaCanvas=canvas;
+    return canvas;
   }
-  function pajamaSeated(ctx,t) {
-    const hipX=264, seatY=118, size=2.4;
-    const up=pajamaUpper(), w=actorWidth*size, h=25*size, bottom=seatY+3;
-    // 아랫도리: 윗옷과 맞춘 하늘색 줄무늬 잠옷 바지(허벅지 → 정강이)와 평범한 실내 슬리퍼
+  function beerGlass(ctx,x,y,remaining,tilt=0) {
+    ctx.save(); ctx.translate(snap(x),snap(y)); ctx.rotate(-tilt);
+    poly(ctx,[[5,-14],[10,-14],[10,-4],[5,-4],[5,-7],[7,-7],[7,-11],[5,-11]],outline);
+    rect(ctx,6,-12,2,6,'#e8dec9');
+    rect(ctx,-7,-18,14,18,outline);
+    rect(ctx,-6,-17,12,16,'#c8d0cb');
+    rect(ctx,-5,-16,10,13,'#525d69');
+    const level=Math.round(12*unit(remaining));
+    if(level>0) {
+      rect(ctx,-5,-3-level,10,level,'#e7a635');
+      rect(ctx,-5,-Math.min(15,level+4),10,2,'#fff0c9');
+      rect(ctx,-4,-2-level,2,Math.max(1,level-2),'#f8d17a');
+    }
+    rect(ctx,-5,-2,10,1,'#9eacb2');
+    rect(ctx,-5,-16,2,12,'#fff2d58c');
+    rect(ctx,-6,-18,12,2,'#f8e6c6');
+    ctx.restore();
+  }
+  function pajamaSeated(ctx,beer) {
+    const seatY=118, progress=beer.progress;
+    const lift=progress<0?0:progress<.3?unit(progress/.3):progress<.65?1:unit((1-progress)/.35);
+    const ease=lift*lift*(3-2*lift);
+    const finished=beer.count>=10&&progress<0;
+    const swallowed=beer.count+(progress<0?0:unit((progress-.4)/.2));
+    const remaining=1-swallowed/10;
     rect(ctx,206,seatY-9,64,13,'#9bbbe8'); rect(ctx,206,seatY-9,64,2,'#c3d9f7'); rect(ctx,206,seatY+2,64,2,'#6f93c6');
     rect(ctx,198,seatY-9,16,40,'#9bbbe8'); rect(ctx,198,seatY-9,3,40,'#c3d9f7'); rect(ctx,212,seatY-7,2,38,'#6f93c6');
     rect(ctx,198,seatY+27,16,3,'#d9e8fb');
@@ -1089,19 +1108,37 @@
     for(let y=seatY-4;y<seatY+26;y+=9) rect(ctx,199,y,13,2,'#e3efff');
     rect(ctx,190,seatY+30,30,9,'#8a7a6a'); rect(ctx,190,seatY+30,30,2,'#b3a291'); rect(ctx,190,seatY+37,30,2,'#5e5145');
     rect(ctx,196,seatY+24,4,7,'#9bbbe8'); rect(ctx,206,seatY+24,4,7,'#9bbbe8');
-    // 윗몸(왼쪽, TV를 향해 앉음)
     ctx.save(); ctx.imageSmoothingEnabled=false;
-    ctx.translate(hipX,bottom); ctx.scale(-1,1);
-    ctx.drawImage(up,-w/2,-h,w,h);
+    ctx.translate(264,seatY+3); ctx.rotate(finished?.08:ease*.045); ctx.scale(-1,1);
+    ctx.drawImage(pajamaUpper(),-actorWidth*1.2,-60,actorWidth*2.4,60);
     ctx.restore();
-    // 무릎 담요
     rect(ctx,214,seatY-4,36,14,'#e9d6b8'); rect(ctx,214,seatY-4,36,2,'#f6ead4'); rect(ctx,214,seatY+8,36,2,'#b9a07a');
     for(let x=220;x<246;x+=9) rect(ctx,x,seatY-1,4,9,'#d8c09a');
-    // 맥주 캔을 든 팔: 소매(분홍) → 손 → 캔, 한 모금 마시는 중
-    const sip=Math.max(0,Math.sin(t*1.7))*3, cx=236, cy=seatY-22-Math.round(sip);
-    rect(ctx,cx+8,cy+8,22,7,'#96b8ea'); rect(ctx,cx+8,cy+13,22,2,'#6f93c6'); rect(ctx,cx+27,cy+7,4,9,'#fff4cc');
-    rect(ctx,cx-1,cy-1,10,16,outline); rect(ctx,cx,cy,8,14,'#f0b43c'); rect(ctx,cx,cy,8,3,'#e8e8f0'); rect(ctx,cx+2,cy+5,4,4,'#fff0c2'); rect(ctx,cx,cy+12,8,2,'#b87a14');
-    rect(ctx,cx+6,cy+7,4,6,'#ffd8b4'); rect(ctx,cx+6,cy+12,4,1,'#e9ae8a');
+    if(finished) {
+      poly(ctx,[[270,108],[277,110],[271,122],[255,126],[253,119],[265,117]],outline);
+      poly(ctx,[[271,110],[275,111],[268,120],[257,123],[256,120],[267,117]],'#9bbbe8');
+      rect(ctx,250,120,8,5,'#ffd8b4');
+      beerGlass(ctx,366,128,0);
+      rect(ctx,365,109,2,1,'#fff0c9');
+      return;
+    }
+    const cupX=240+15*ease, cupY=131-20*ease, tilt=.65*ease;
+    const handX=cupX+7*Math.cos(tilt)-6*Math.sin(tilt);
+    const handY=cupY-7*Math.sin(tilt)-6*Math.cos(tilt);
+    poly(ctx,[[270,105],[278,109],[267,124],[259,122]],outline);
+    poly(ctx,[[271,108],[275,110],[265,121],[261,120]],'#9bbbe8');
+    poly(ctx,[[260,118],[handX-3,handY-3],[handX+4,handY+2],[264,126]],outline);
+    poly(ctx,[[261,120],[handX-1,handY-1],[handX+2,handY+1],[263,123]],'#9bbbe8');
+    beerGlass(ctx,cupX,cupY,remaining,tilt);
+    rect(ctx,handX-2,handY-2,6,6,'#ffd8b4');
+    rect(ctx,handX-2,handY+3,6,1,'#e9ae8a');
+    if(progress>=.32&&progress<.7) {
+      const bubble=unit((progress-.32)/.38);
+      for(let index=0;index<3;index++) {
+        const x=239+index*5, y=91-index%2*3-bubble*9;
+        rect(ctx,x,y,2,2,index%2?'#ffe5a1':'#fff2d6');
+      }
+    }
   }
   function staticScene(name, night) {
     const key=name+':'+night;
@@ -1262,7 +1299,7 @@
     }
     for(let i=0;i<8;i++) rect(ctx,73+i*44+Math.sin(t*.9+i)*7,64+rnd(i+90)*72+Math.sin(t*2+i)*3,1,1,'#fbd992c7');
   }
-  function vision(ctx,name,t,data,preview,dug,progress) {
+  function vision(ctx,name,t,data,preview,dug,progress,beer) {
     const self=(x,y,opts={})=>character(ctx,x,y,'player',opts);
     if(name==='title'){
       car(ctx,((t*32+136)%520)-66,174,'#7383a2');
@@ -1287,7 +1324,7 @@
       for(let y=65;y<113;y+=3) rect(ctx,31,y,96,1,'#00000012');
       const flick=.07+.05*Math.sin(t*23)+.03*Math.sin(t*7.3); rect(ctx,31,65,96,48,'rgba(200,225,255,'+flick.toFixed(3)+')');
       ctx.restore();
-      pajamaSeated(ctx,t);
+      pajamaSeated(ctx,beer);
       light(ctx,80,92,150,100,'#8cb6ff',.22+.05*Math.sin(t*9));
       for(let i=0;i<7;i++) rect(ctx,150+rnd(i+9)*240,(i*17+t*5)%100+20,1,1,'#ffe2b091');
     } else if(name==='home'){
@@ -1351,6 +1388,8 @@
     const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let info={name:'title',key:'title',screen:'title'}, paused=false, age=0, preview=-1;
     let requestedDigs=0, finishedDigs=0, digAge=0;
+    let requestedSips=0, finishedSips=0, sipAge=0;
+    const sipDuration=.78;
     let painter;
     let first=true;
     try {
@@ -1389,6 +1428,16 @@
               }
             }
           }
+          if(info.screen==='beer'&&finishedSips<requestedSips) {
+            if(reduced) finishedSips=requestedSips;
+            else {
+              sipAge+=dt*(requestedSips-finishedSips>1?1.9:1);
+              if(sipAge>=sipDuration) {
+                finishedSips++;
+                sipAge=finishedSips<requestedSips?sipAge-sipDuration:0;
+              }
+            }
+          }
           const t = reduced ? 2 : age;
           const ctx=p.drawingContext;
           ctx.imageSmoothingEnabled=false;
@@ -1396,7 +1445,8 @@
           const digging=info.screen==='dig';
           const progress=digging&&!reduced&&finishedDigs<requestedDigs?digAge/scoopTime:-1;
           const covered=info.digCompleted?burialScoops:finishedDigs;
-          vision(ctx,info.name,t,info,preview,covered,progress);
+          const beer={count:finishedSips,progress:info.screen==='beer'&&!reduced&&finishedSips<requestedSips?sipAge/sipDuration:-1};
+          vision(ctx,info.name,t,info,preview,covered,progress,beer);
           if(info.stage==='burial-blackout') {
             const dark=reduced?.88:.93*unit((age-.42)/1.32);
             rect(ctx,0,0,W,H,'rgba(12,10,24,'+dark+')');
@@ -1414,6 +1464,7 @@
         if(key!==info.key){
           age=0; preview=-1; first=true;
           if(name!=='burial') { requestedDigs=0; finishedDigs=0; digAge=0; }
+          if(name!=='beer') { requestedSips=0; finishedSips=0; sipAge=0; }
         }
         info={name,key,screen:state.screen,stage:state.stage,night:state.flags.leftOnTime===false,
           route:state.flags.route,speaker:state.choice?.speaker||state.frame?.speaker,
@@ -1424,6 +1475,12 @@
         if(value===requestedDigs) return;
         if(info.screen!=='dig'||value<requestedDigs) { finishedDigs=value; digAge=0; }
         requestedDigs=value; first=true;
+      },
+      setBeer(value) {
+        const count=Math.max(0,Math.min(10,Math.floor(value)||0));
+        if(count===requestedSips) return;
+        if(info.screen!=='beer'||count<requestedSips) { finishedSips=count; sipAge=0; }
+        requestedSips=count; first=true;
       },
       setPaused(value) { paused=value; first=true; },
       destroy() { painter.remove(); }
