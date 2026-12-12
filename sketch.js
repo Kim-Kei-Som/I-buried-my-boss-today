@@ -932,12 +932,7 @@
           <div class="alarm-room" aria-label="침대 위, 월요일 아침">
             <div class="alarm-shaker">
               <div class="alarm-scene" aria-hidden="true">
-                <i class="al-window"><b></b></i><i class="al-shelf"><b></b><b></b><b></b><b></b><b></b></i>
-                <i class="al-bed"></i><i class="al-pillow"></i><span class="wake-body-mask"><i class="wake-torso"></i></span>
-                <span class="wake-sleeper"><canvas class="wake-face is-tired" width="104" height="104"></canvas><canvas class="wake-face is-calm" width="104" height="104"></canvas></span>
-                <i class="al-blanket"></i><i class="al-stand"><b></b></i><i class="al-rug"></i>
-                <span class="wake-z"><b>Z</b><b>z</b><b>z</b></span>
-                <i class="wake-dim"></i>
+                <canvas class="alarm-art" width="1600" height="880"></canvas>
               </div>
               <button type="button" class="wake-hit" aria-label="잠 깨기. 클릭하거나 Enter, 스페이스를 반복해서 누르세요."><span class="wake-hint">클릭해서 잠 깨기</span></button>
               <span class="alarm-clock" aria-hidden="true">
@@ -966,28 +961,6 @@
             <p class="mini-live" role="status" aria-live="polite"></p>
             <p class="mini-instruction">캐릭터를 눌러 잠 깨우기 · ‘5분만 더’는 피하기</p>
           </footer>`;
-        [['.wake-face.is-tired', 'tired'], ['.wake-face.is-calm', 'calm']].forEach(([selector, mood]) => {
-          const target = query(selector), image = new Image();
-          image.onload = () => {
-            if (destroyed || !target) return;
-            const g = target.getContext('2d'); g.drawImage(image, 0, 0);
-            const data = g.getImageData(0, 0, target.width, target.height), px = data.data, W = target.width, H = target.height;
-            const at = (x, y) => [px[(y * W + x) * 4], px[(y * W + x) * 4 + 1], px[(y * W + x) * 4 + 2]];
-            const refs = [at(5, 52), at(10, 10)], seen = new Uint8Array(W * H), stack = [], FRAME = 4;
-            const near = p => refs.some(r => Math.abs(px[p * 4] - r[0]) + Math.abs(px[p * 4 + 1] - r[1]) + Math.abs(px[p * 4 + 2] - r[2]) < 40);
-            for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (x < FRAME || y < FRAME || x >= W - FRAME || y >= H - FRAME) { px[(y * W + x) * 4 + 3] = 0; seen[y * W + x] = 1; }
-            for (let x = FRAME; x < W - FRAME; x++) stack.push(FRAME * W + x, (H - FRAME - 1) * W + x);
-            for (let y = FRAME; y < H - FRAME; y++) stack.push(y * W + FRAME, y * W + W - FRAME - 1);
-            while (stack.length) {
-              const p = stack.pop(); if (seen[p] || !near(p)) continue;
-              seen[p] = 1; px[p * 4 + 3] = 0;
-              const x = p % W, y = (p - x) / W;
-              if (x > 0) stack.push(p - 1); if (x < W - 1) stack.push(p + 1); if (y > 0) stack.push(p - W); if (y < H - 1) stack.push(p + W);
-            }
-            g.putImageData(data, 0, 0);
-          };
-          image.src = window.BossArtwork.sprite('player', true, mood);
-        });
         const hit = query('.wake-hit'), room = query('.alarm-room'), words = query('.wake-words');
         const WORDS = ['으…', '눈 떠!', '일어나!', '지각이다!', '출근…', '정신 차려!', '으차!'];
         let wordCount = 0;
@@ -1197,11 +1170,14 @@
         const level = clamp(model.elapsedMs / model.durationMs, 0, 1);
         const playing = model.status === 'playing';
         root.style.setProperty('--rage', level.toFixed(3)); root.style.setProperty('--wake', (model.wake / 100).toFixed(3));
+        window.BossArtwork.paintAlarm(query('.alarm-art'), model.wake / 100, model.elapsedMs);
         root.dataset.stage = String(wakeStage());
         root.classList.toggle('is-loud', level > .45); root.classList.toggle('is-deafening', level > .75);
         root.classList.toggle('is-silenced', !playing);
         clockEl?.classList.toggle('is-silent', !playing);
         if (hitEl) hitEl.disabled = !playing;
+        const hint = query('.wake-hint'); if (hint) hint.hidden = model.wakeClicks > 0;
+        root.classList.toggle('has-wake-input', model.wakeClicks > 0);
         const decoy = playing ? snoozeAt() : null;
         if (snoozeEl) {
           snoozeEl.hidden = !decoy;
