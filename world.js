@@ -32,6 +32,20 @@
   let skyOverride = null;
   const officeRooms = ['work', 'coworker', 'revision', 'coffee', 'last', 'leave'];
   const scenes = ['title','home','elevator','taxi','train', ...officeRooms, 'safe','burial','meditation','receipt','beer'];
+  const choiceTargets = {
+    elevator: [
+      { bounds:[30,13.5,28.5,44.5], marker:[184,34] },
+      { bounds:[72.5,14,18.5,44], marker:[340,35] }
+    ],
+    question: [
+      { bounds:[65,19,13,31], marker:[296,41] },
+      { bounds:[30,32,14,36], marker:[154,69] }
+    ],
+    help: [
+      { bounds:[50,34,13,31], marker:[232,75] },
+      { bounds:[32,35,14,36], marker:[161,73] }
+    ]
+  };
   const sceneCache = new Map();
   const spriteCache = new Map();
   const rnd = n => ((Math.imul(n ^ 9283, 2654435761) >>> 9) % 1009) / 1009;
@@ -1077,7 +1091,7 @@
     return canvas;
   }
   function beerGlass(ctx,x,y,remaining,tilt=0) {
-    ctx.save(); ctx.translate(snap(x),snap(y)); ctx.rotate(-tilt);
+    ctx.save(); ctx.translate(snap(x),snap(y)); ctx.rotate(tilt);
     poly(ctx,[[5,-14],[10,-14],[10,-4],[5,-4],[5,-7],[7,-7],[7,-11],[5,-11]],outline);
     rect(ctx,6,-12,2,6,'#e8dec9');
     rect(ctx,-7,-18,14,18,outline);
@@ -1122,9 +1136,12 @@
       rect(ctx,365,109,2,1,'#fff0c9');
       return;
     }
-    const cupX=240+15*ease, cupY=131-20*ease, tilt=.65*ease;
-    const handX=cupX+7*Math.cos(tilt)-6*Math.sin(tilt);
-    const handY=cupY-7*Math.sin(tilt)-6*Math.cos(tilt);
+    const tilt=.65*ease, cosine=Math.cos(tilt), sine=Math.sin(tilt);
+    const mouthX=256, mouthY=97;
+    const cupX=240+(mouthX-6*cosine-18*sine-240)*ease;
+    const cupY=131+(mouthY-6*sine+18*cosine-131)*ease;
+    const handX=cupX+7*cosine+6*sine;
+    const handY=cupY+7*sine-6*cosine;
     poly(ctx,[[270,105],[278,109],[267,124],[259,122]],outline);
     poly(ctx,[[271,108],[275,110],[265,121],[261,120]],'#9bbbe8');
     poly(ctx,[[260,118],[handX-3,handY-3],[handX+4,handY+2],[264,126]],outline);
@@ -1213,7 +1230,10 @@
       rect(ctx,302,29,77,2,'#a0d7ce');
       light(ctx,341,113,43,24,'#9cd4da99',.44);
     }
-    if(data.screen==='choice' && preview>=0) badge(ctx,preview===0?184:343,65+Math.sin(t*6)*3);
+    if(data.screen==='choice' && preview>=0) {
+      const marker=choiceTargets.elevator[preview]?.marker;
+      if(marker) badge(ctx,marker[0],marker[1]+Math.sin(t*6)*2);
+    }
 
     if(waiting) {
       const approach=reducedMotion?1:unit(t/.95);
@@ -1364,7 +1384,10 @@
       self((coworker?161:154)+(leaving?215*move:0),(coworker?143:139)-23*move,{distance:move>0&&move<1?215*move:null});
       if(name==='coffee'){ steam(ctx,277,162,t); steam(ctx,307,162,t+.3); }
       if(evening) light(ctx,186,105,135,77,'#a995d577',.36);
-      if(data.screen==='choice' && preview!==-1) badge(ctx,preview===0?(coworker?230:296):151,preview===0?69:94);
+      if(data.screen==='choice' && preview>=0) {
+        const marker=choiceTargets[coworker?'help':'question'][preview]?.marker;
+        if(marker) badge(ctx,marker[0],marker[1]+Math.sin(t*6)*2);
+      }
       if(name==='last') { rect(ctx,364,12,29,5,'#6b8c7a'); rect(ctx,372,13,12,1,'#c5d4ae'); }
     } else if(name==='safe') {
       car(ctx,((t*32+141)%520)-65,179,'#8c778e');
@@ -1487,5 +1510,5 @@
     };
   }
 
-  window.BossArtwork={create,sprite,backdrop:staticScene,isMorning:(name,night)=>morningProgress[name]!==undefined&&!night,paintCarriage,paintOfficeMap,seats};
+  window.BossArtwork={create,sprite,backdrop:staticScene,isMorning:(name,night)=>morningProgress[name]!==undefined&&!night,paintCarriage,paintOfficeMap,seats,choiceTargets};
 }());

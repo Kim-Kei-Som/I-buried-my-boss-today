@@ -1,5 +1,6 @@
 ;
 ;
+;
 (function (root, factory) {
   'use strict';
   const api = factory();
@@ -79,7 +80,7 @@
     const workedLate = storyState.flags.leftOnTime === false;
     const helpedJisoo = storyState.history.some(entry => entry.type === 'choice' && entry.id === 'help' && entry.index === 0);
     let endingText = workedLate ? '결국 야근했네.\n그래도 오늘 일은 끝났다.' : '밖이 아직 밝다.\n얼마 만의 칼퇴냐.';
-    if (storyState.beerCompleted) endingText = helpedJisoo ? '맥주를 따자 전화가 왔다.\n지수다.' : '씻고 맥주 한 캔.\n오늘도 끝.';
+    if (storyState.beerCompleted) endingText = helpedJisoo ? '잔을 내려놓는데 전화가 울렸다.\n지수다.' : '씻고 맥주 한 캔.\n오늘도 끝.';
     return {
       id: 'safe', title: workedLate ? '퇴근 완료' : '무사 퇴근',
       subtitle: helpedJisoo && storyState.beerCompleted ? '내일은 좀 괜찮을지도.' : '',
@@ -397,6 +398,7 @@
 });
 ;
 ;
+;
 (function (global, factory) {
   'use strict';
   const api = factory();
@@ -404,7 +406,8 @@
   if (global) global.BossMinigames = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
-  const VERSION = 7;
+  const VERSION = 8;
+  const PRE_REACTIVE_ALARM_VERSION = 7;
   const CHANGED_CONTENT_VERSION = 6;
   const ORIGINAL_VERSION = 5;
   const PRE_KEYBOARD_VERSION = 4;
@@ -431,7 +434,7 @@
   const ALARM_DURATION = 7000;
   const ALARM_BEAT_MS = 650;
   const WAKE_GAIN = 5, WAKE_PENALTY = 20, SNOOZE_PENALTY_MS = 1000;
-  const DECOY_SPOTS = [[28, 60], [42, 60], [34, 72], [47, 48]];
+  const SNOOZE_DURATION = 720;
   const WAKE_LINES = ['눈 좀 떠라…', '조금만 더!', '이제 일어나자.', '거의 다 깼다!'];
   const PENALTY_MS = 2000;       // 지하철·수정 미니게임에서 틀린 곳을 누르면 잃는 시간
   const BOSS_SPOT_RANGE = 190;   // 이 거리 안에서, 사이에 가구가 없으면 발견
@@ -482,8 +485,8 @@
       completed: 0, total: kind === 'alarm' ? 100 : kind === 'typing' ? 3 : kind === 'revision' ? (asked ? REVISION_ASKED_ERRORS : extraErrors) : 1,
       wrongClicks: 0, message: '' };
     if (kind === 'alarm') {
-      model.wake = 0; model.wrongSlots = [];
-      model.snooze = [700, 2050, 3400, 4750, 6100].map(time => ({ fromMs: time + Math.floor(random() * 181) - 90, durationMs: 1000, slot: Math.floor(random() * DECOY_SPOTS.length) }));
+      model.wake = 0; model.wakeClicks = 0; model.nextSnoozeClick = 2 + Math.floor(random() * 3);
+      model.pointer = { x: 34, y: 62, width: 24, height: 14 }; model.popup = null;
     } else if (kind === 'train') {
       let last = -1;
       model.schedule = [1450, 3550, 5800, 8050, 10450, 12800].map(time => {
@@ -583,11 +586,23 @@
     function vacantAt() { return model.schedule && model.schedule.find(item => model.elapsedMs >= item.fromMs && model.elapsedMs < item.fromMs + item.durationMs); }
     function nextVacancy() { return model.schedule && model.schedule.find(item => model.elapsedMs < item.fromMs); }
     function snoozeAt() {
-      if (!model.snooze) return null;
-      const index = model.snooze.findIndex((item, i) => model.elapsedMs >= item.fromMs && model.elapsedMs < item.fromMs + item.durationMs && !model.wrongSlots.includes(i));
-      if (index < 0) return null;
-      const popup = model.snooze[index];
-      return { index, slot: (popup.slot + Math.floor((model.elapsedMs - popup.fromMs) / 350)) % DECOY_SPOTS.length };
+      return model.popup && model.elapsedMs < model.popup.untilMs ? model.popup : null;
+    }
+    function alarmPointer(point) {
+      const fallback = model.pointer;
+      const width = Number.isFinite(point?.width) ? clamp(point.width, 8, 70) : fallback.width;
+      const height = Number.isFinite(point?.height) ? clamp(point.height, 8, 45) : fallback.height;
+      return { x: Number.isFinite(point?.x) ? clamp(point.x, 0, 100) : fallback.x,
+        y: Number.isFinite(point?.y) ? clamp(point.y, 0, 100) : fallback.y, width, height };
+    }
+    function hitSnooze(point) {
+      const popup = snoozeAt();
+      return popup && Math.abs(point.x - popup.x) <= popup.width / 2 && Math.abs(point.y - popup.y) <= popup.height / 2;
+    }
+    function openSnooze(point) {
+      model.popup = { ...point, x: clamp(point.x, point.width / 2, 100 - point.width / 2),
+        y: clamp(point.y, point.height / 2, 100 - point.height / 2), untilMs: model.elapsedMs + SNOOZE_DURATION };
+      model.nextSnoozeClick = model.wakeClicks + 2 + (model.seed + model.wakeClicks * 7) % 3;
     }
     function ringBeat() {
       if (model.status !== 'playing') return;
@@ -647,11 +662,14 @@
         model.elapsedMs = Math.min(model.durationMs, model.elapsedMs + dt);
         if (model.elapsedMs >= model.durationMs) finish(false);
         else if (kind === 'escape') { stepBoss(dt); stepManager(dt); stepEscape(dt); }
-        else if (kind === 'alarm') ringBeat();
+        else if (kind === 'alarm') {
+          if (model.popup && model.elapsedMs >= model.popup.untilMs) model.popup = null;
+          ringBeat();
+        }
       }
       render(); publish(); return true;
     }
-    function click(index) {
+    function click(index, point) {
       if (!active() || !Number.isInteger(index)) return false;
       if (kind === 'train') {
         if (index < 0 || index > 7) return false;
@@ -659,21 +677,24 @@
         if (seat && seat.slot === index) { setMessage('앉았다. 살겠다.'); return finish(true); }
         model.wrongClicks += 1; onFeedback('penalty', { ms: PENALTY_MS }); setMessage('아직 앉아 있잖아! −2초'); addTime(PENALTY_MS);
       } else if (kind === 'alarm') {
-        if (index === 1) {
-          const decoy = snoozeAt();
-          if (!decoy) return false;
-          model.wrongSlots.push(decoy.index); model.wrongClicks += 1; model.wake = Math.max(0, model.wake - WAKE_PENALTY);
+        if (index !== 1 && index !== 2) return false;
+        const pointer = alarmPointer(point);
+        if (index === 1 || hitSnooze(pointer)) {
+          if (!snoozeAt()) return false;
+          model.popup = null; model.wrongClicks += 1; model.wake = Math.max(0, model.wake - WAKE_PENALTY);
           model.completed = model.wake;
           onFeedback('penalty', { ms: SNOOZE_PENALTY_MS });
-          setMessage('또 누웠다… 잠 깨기 −20% · −1초'); addTime(SNOOZE_PENALTY_MS);
-        } else if (index === 2) {
+          setMessage('앗, 다시 졸려… 누를 곳을 바꿔야겠다.'); addTime(SNOOZE_PENALTY_MS);
+        } else {
           const before = wakeStage();
+          model.pointer = pointer; model.wakeClicks += 1;
           model.wake = Math.min(100, model.wake + WAKE_GAIN); model.completed = model.wake;
           onFeedback('wake', { level: model.wake / 100 });
           if (model.wake >= 100) setMessage('일어나자!');
           else if (wakeStage() !== before) setMessage(WAKE_LINES[wakeStage()]);
           if (alarmWin()) return true;
-        } else return false;
+          if (model.wakeClicks >= model.nextSnoozeClick) openSnooze(pointer);
+        }
       } else if (kind === 'revision') {
         if (index < 0 || index >= model.cells.length || model.correctedSlots.includes(index)) return false;
         const cell = model.cells[index];
@@ -920,16 +941,19 @@
         const WORDS = ['으…', '눈 떠!', '일어나!', '지각이다!', '출근…', '정신 차려!', '으차!'];
         let wordCount = 0;
         hit.addEventListener('click', event => {
-          if (!event.detail && !query('.alarm-snooze').hidden) {
-            const hitBox = hit.getBoundingClientRect(), popupBox = query('.alarm-snooze').getBoundingClientRect();
-            const centerX = hitBox.x + hitBox.width / 2, centerY = hitBox.y + hitBox.height / 2;
-            if (centerX >= popupBox.left && centerX <= popupBox.right && centerY >= popupBox.top && centerY <= popupBox.bottom) { click(1); return; }
-          }
-          if (!click(2)) return;
-          const box = room.getBoundingClientRect(), centered = !event.detail && !event.clientX;
-          const px = centered ? 30 : clamp((event.clientX - box.left) / box.width * 100, 6, 80), py = centered ? 55 : clamp((event.clientY - box.top) / box.height * 100, 20, 90);
+          const box = room.getBoundingClientRect(), hitBox = hit.getBoundingClientRect();
+          if (!box.width || !box.height) return;
+          const keyboard = !event.detail;
+          const x = keyboard ? hitBox.left + hitBox.width / 2 : event.clientX;
+          const y = keyboard ? hitBox.top + hitBox.height / 2 : event.clientY;
+          const pointer = { x: clamp((x - box.left) / box.width * 100, 0, 100),
+            y: clamp((y - box.top) / box.height * 100, 0, 100),
+            width: clamp(box.width * .24, 104, 180) / box.width * 100,
+            height: clamp(box.width * .09, 38, 58) / box.height * 100 };
+          const previousWake = model.wake;
+          if (!click(2, pointer) || model.wake <= previousWake) return;
           const word = doc.createElement('span'); word.textContent = WORDS[wordCount++ % WORDS.length];
-          word.style.left = px + '%'; word.style.top = py + '%';
+          word.style.left = pointer.x + '%'; word.style.top = pointer.y + '%';
           words.append(word); setTimeout(() => word.remove(), 900);
         });
         hit.addEventListener('keydown', event => { if (event.repeat && ['Enter', ' '].includes(event.key)) event.preventDefault(); });
@@ -1130,7 +1154,10 @@
         const decoy = playing ? snoozeAt() : null;
         if (snoozeEl) {
           snoozeEl.hidden = !decoy;
-          if (decoy) { snoozeEl.style.left = DECOY_SPOTS[decoy.slot][0] + '%'; snoozeEl.style.top = DECOY_SPOTS[decoy.slot][1] + '%'; }
+          if (decoy) {
+            snoozeEl.style.left = decoy.x + '%'; snoozeEl.style.top = decoy.y + '%';
+            snoozeEl.style.width = decoy.width + '%'; snoozeEl.style.height = decoy.height + '%';
+          }
         }
         text(query('.wake-percent'), Math.floor(model.wake) + '%');
         const fill = query('.wake-track i'); if (fill) fill.style.width = model.wake + '%';
@@ -1180,16 +1207,18 @@
       if (destroyed || started) return false;
       try {
         const s = clone(snapshot);
-        if (!s || ![VERSION, CHANGED_CONTENT_VERSION, ORIGINAL_VERSION, PRE_KEYBOARD_VERSION].includes(s.version) || s.kind !== kind || s.asked !== asked || !Number.isInteger(s.seed) || s.seed < 0 || s.seed > 4294967295 || !['ready', 'playing'].includes(s.status)) return false;
-        if (kind === 'alarm' && s.version < CHANGED_CONTENT_VERSION) return false;
+        if (!s || ![VERSION, PRE_REACTIVE_ALARM_VERSION, CHANGED_CONTENT_VERSION, ORIGINAL_VERSION, PRE_KEYBOARD_VERSION].includes(s.version) || s.kind !== kind || s.asked !== asked || !Number.isInteger(s.seed) || s.seed < 0 || s.seed > 4294967295 || !['ready', 'playing'].includes(s.status)) return false;
+        if (kind === 'alarm' && s.version !== VERSION) return false;
         if (s.version === CHANGED_CONTENT_VERSION && ['typing', 'revision'].includes(kind)) return false;
         if (Number.isInteger(options.seed) && s.seed !== (options.seed >>> 0)) return false;
         const base = makeModel(kind, asked, s.seed);
         if (s.durationMs !== base.durationMs || s.total !== base.total || !Number.isFinite(s.elapsedMs) || s.elapsedMs < 0 || s.elapsedMs >= s.durationMs || !Number.isInteger(s.completed) || s.completed < 0 || s.completed >= s.total || !Number.isInteger(s.wrongClicks) || s.wrongClicks < 0 || s.wrongClicks > 10000 || typeof s.message !== 'string' || s.message.length > 300) return false;
         if (s.status === 'ready' && (s.elapsedMs !== 0 || s.completed !== 0)) return false;
         if (kind === 'alarm') {
-          if (JSON.stringify(s.snooze) !== JSON.stringify(base.snooze) || !Number.isInteger(s.wake) || s.wake < 0 || s.wake >= 100 || s.wake !== s.completed) return false;
-          if (!Array.isArray(s.wrongSlots) || new Set(s.wrongSlots).size !== s.wrongSlots.length || s.wrongSlots.some(i => !Number.isInteger(i) || i < 0 || i >= base.snooze.length)) return false;
+          if (!Number.isInteger(s.wake) || s.wake < 0 || s.wake >= 100 || s.wake % WAKE_GAIN || s.wake !== s.completed) return false;
+          if (!Number.isInteger(s.wakeClicks) || s.wakeClicks < s.wake / WAKE_GAIN || s.wakeClicks > 10000 || !Number.isInteger(s.nextSnoozeClick) || s.nextSnoozeClick <= s.wakeClicks || s.nextSnoozeClick > s.wakeClicks + 4) return false;
+          const validPointer = pointer => pointer && Number.isFinite(pointer.x) && pointer.x >= 0 && pointer.x <= 100 && Number.isFinite(pointer.y) && pointer.y >= 0 && pointer.y <= 100 && Number.isFinite(pointer.width) && pointer.width >= 8 && pointer.width <= 70 && Number.isFinite(pointer.height) && pointer.height >= 8 && pointer.height <= 45;
+          if (!validPointer(s.pointer) || s.popup && (!validPointer(s.popup) || !Number.isFinite(s.popup.untilMs) || s.popup.untilMs <= s.elapsedMs || s.popup.untilMs > s.elapsedMs + SNOOZE_DURATION)) return false;
         }
         if (kind === 'train' && JSON.stringify(s.schedule) !== JSON.stringify(base.schedule)) return false;
         if (kind === 'typing' && (typeof s.value !== 'string' || s.value.length > 1000 || !Number.isInteger(s.submissions) || s.submissions < 0 || s.submissions > 10000)) return false;
@@ -1222,6 +1251,7 @@
 });
 ;
 ;
+;
 (function () {
   'use strict';
   const $ = id => document.getElementById(id);
@@ -1237,7 +1267,7 @@
   const storyScreens = ['choice', 'result', 'mini-ready', 'mini-result'];
   const kinds = ['alarm', 'train', 'typing', 'revision', 'escape'];
   const miniCopy = {
-    alarm: { title: '잠 깨기', context: '기상 미션', controls: '마우스 클릭 · 제한 시간 7초', guide: '캐릭터를 연속으로 클릭해 잠을 깨우세요.', note: '‘5분만 더’는 피하세요. 누르면 게이지와 남은 시간이 줄어듭니다.', start: '일어나기', timer: '남은 시간' },
+    alarm: { title: '잠 깨기', context: '기상 미션', controls: '마우스 클릭 · 제한 시간 7초', guide: '캐릭터를 연속으로 클릭해 잠을 깨우세요.', note: '누른 자리에 ‘5분만 더’가 나타납니다. 팝업을 피해 다른 곳을 누르세요.', start: '일어나기', timer: '남은 시간' },
     train: { title: '빈자리 사수', context: '출근길', controls: '마우스 클릭 · 제한 시간 15초', guide: '빈자리가 보이면 바로 클릭해서 앉으세요.', note: '사람이 앉아 있는 자리를 누르면 2초를 잃습니다.', start: '자리 잡기', timer: '도착까지' },
     typing: { title: '자료 작성', context: '오전 업무', controls: '키보드 입력 · 제한 시간 30초', guide: '예시 문장 3개를 그대로 입력하고, 한 문장마다 Enter를 누르세요.', note: '띄어쓰기와 문장부호까지 맞아야 전송됩니다.', start: '작성 시작', timer: '제출까지' },
     revision: { title: '자료 수정', context: '오후 업무', controls: '마우스 클릭 · 제한 시간 20초', guide: '‘기준’과 ‘내 자료’를 비교해 값이 다른 줄을 클릭하세요.', note: '맞는 줄을 누르면 2초를 잃습니다.', start: '수정 시작', timer: '마감까지' },
@@ -1585,11 +1615,10 @@
     els.prop.replaceChildren(); els.prop.hidden = true;
     if (!frame) return;
     if (frame.scene === 'taxi') {
-      const prop = document.createElement('div'); prop.className = 'taxi-receipt';
-      const top = document.createElement('span'); top.textContent = 'TAXI';
-      const main = document.createElement('strong'); main.textContent = '출근 시간 초과';
-      const bottom = document.createElement('span'); bottom.textContent = '택시비는 나갔고, 지각은 남았다.';
-      prop.append(top, main, bottom); els.prop.append(prop); els.prop.hidden = false; return;
+      const taxiReceipt = document.createElement('div'); taxiReceipt.className = 'taxi-receipt';
+      const taxiLabel = document.createElement('span'); taxiLabel.textContent = 'TAXI';
+      const fareComment = document.createElement('p'); fareComment.className = 'taxi-note'; fareComment.textContent = '택시비만 날렸네.';
+      taxiReceipt.append(taxiLabel, fareComment); els.prop.append(taxiReceipt); els.prop.hidden = false; return;
     }
     if (!frame.message) return;
     const box = document.createElement('div'); box.className = 'message-prop';
@@ -1602,11 +1631,7 @@
     const worldOptions = $('world-options');
     worldOptions.replaceChildren();
     if (!choice) return;
-    const anchors = {
-      elevator: [[30, 14, 28, 44], [72, 14, 19, 44]],
-      question: [[65, 24, 13, 28], [30, 42, 14, 27]],
-      help: [[50, 37, 14, 32], [30, 44, 14, 30]]
-    }[choice.id];
+    const targets = window.BossArtwork.choiceTargets?.[choice.id];
     choice.options.forEach((option, index) => {
       const button = document.createElement('button'); button.type = 'button'; button.className = 'choice-button';
       const marker = document.createElement('span'); marker.className = 'choice-mark'; marker.textContent = index === 0 ? 'A' : 'B'; marker.setAttribute('aria-hidden', 'true');
@@ -1623,9 +1648,9 @@
       };
       bindChoice(button);
       els.choices.append(button);
-      if (anchors?.[index]) {
+      if (targets?.[index]) {
         const hotspot = document.createElement('button');
-        const [x, y, width, height] = anchors[index];
+        const [x, y, width, height] = targets[index].bounds;
         hotspot.type = 'button';
         hotspot.className = 'world-choice';
         hotspot.tabIndex = -1;
@@ -1675,13 +1700,25 @@
       list.append(row);
     }
     addRow(s.caseId ? '장면 시작' : '오늘 아침', initial + '점');
+    const choiceLabels = {
+      elevator: ['엘리베이터 대기', '계단으로 출근'],
+      question: ['업무 기준 질문', '바로 업무 시작'],
+      help: ['지수 도와주기', '내 업무 먼저']
+    };
+    const activityLabels = { alarm: '잠 깨기', train: '지하철 자리', typing: '자료 작성', revision: '자료 수정', coffee: '지수의 커피', escape: '퇴근 시도' };
     s.history.forEach(entry => {
-      let label = entry.type === 'choice' ? entry.label : entry.title;
-      if (typeof entry.success === 'boolean') label += entry.success ? ' · 성공' : ' · 실패';
+      let label = entry.type === 'choice' ? choiceLabels[entry.id][entry.index] : activityLabels[entry.id] || entry.title;
+      if (typeof entry.success === 'boolean') label += entry.success ? ' 성공' : ' 실패';
       const delta = entry.actualDelta;
       addRow(label, (delta > 0 ? '+' : '') + delta);
     });
     $('receipt-ending').textContent = s.ending.title;
+    window.EndingCard?.prepare({
+      name: playerName || '나', ending: s.ending.id, stress: s.stress, clock: s.clock,
+      helped: s.flags.helped === true, late: s.flags.leftOnTime === false,
+      choices: [s.flags.route, s.flags.asked, s.flags.helped],
+      minis: kinds.map(kind => s.miniResults[kind]), playedAt: Date.now(), mode: s.caseId ? 'case' : 'story'
+    });
     receiptFx(s.stress);
     $('receipt-title').focus({ preventScroll: true });
     saved = null; remove(SAVE_KEY);
