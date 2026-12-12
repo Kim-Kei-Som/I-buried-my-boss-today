@@ -1005,20 +1005,11 @@
       rug(ctx,17+i*68,165+i%2*6,38,23,'#5c718f','#8898b0');
     }
   }
-  // 출근 장면의 보라·남색 벽과 바닥을 붉은 새벽에서 노란 아침 빛으로 물들입니다(윤곽은 그대로).
-  // 낮 느낌: 어두운 밤색을 밝게 들어 올리고 햇살 한 줄기만 더합니다 (붉은 색조 없음)
   function morningGrade(ctx,k,crisp=false) {
     ctx.save();
-    const g=ctx.createLinearGradient(0,0,0,H);
-    g.addColorStop(0,'hsl(208,62%,62%)'); g.addColorStop(.38,'hsl(40,40%,66%)'); g.addColorStop(1,'hsl(32,46%,58%)');
-    ctx.globalCompositeOperation='color'; ctx.globalAlpha=crisp?.14:.5; ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
-    ctx.globalCompositeOperation='overlay'; ctx.globalAlpha=crisp?.06:.3; ctx.fillStyle='#fff8e8'; ctx.fillRect(0,0,W,H);
-    if(!crisp) {
-      ctx.globalCompositeOperation='screen'; ctx.globalAlpha=.12; ctx.fillStyle='#e8f2ff'; ctx.fillRect(0,0,W,H);
-      const sun=ctx.createRadialGradient(W*.78,0,4,W*.78,0,H*1.05);
-      sun.addColorStop(0,'rgba(255,240,190,'+(.42-k*.15)+')'); sun.addColorStop(1,'rgba(255,240,190,0)');
-      ctx.globalCompositeOperation='screen'; ctx.globalAlpha=1; ctx.fillStyle=sun; ctx.fillRect(0,0,W,H);
-    }
+    ctx.globalCompositeOperation='screen';
+    ctx.globalAlpha=crisp?.025:.08+k*.035;
+    ctx.fillStyle='#edf3fa'; ctx.fillRect(0,0,W,H);
     ctx.restore();
   }
   // 퇴근 후 집: 보랏빛 저녁, 스탠드 불빛만 따뜻하게
@@ -1658,7 +1649,26 @@
     let requestedDigs=0, finishedDigs=0, digAge=0;
     let requestedSips=0, finishedSips=0, sipAge=0;
     const sipDuration=reduced?.52:.78, digDuration=reduced?.58:scoopTime;
-    let painter;
+    let painter, alarmCutscene;
+    function drawAlarmCutscene(ctx,wake,time) {
+      if(!alarmCutscene) {
+        alarmCutscene=document.createElement('canvas');
+        alarmCutscene.width=800; alarmCutscene.height=440;
+      }
+      paintAlarm(alarmCutscene,wake,time);
+      const room=alarmCutscene.getContext('2d');
+      room.save(); room.translate(574,163); room.scale(1.375,1.375);
+      rect(room,10,4,14,10,'#e9c35b'); rect(room,40,4,14,10,'#e9c35b');
+      rect(room,12,2,10,4,'#ffe28a'); rect(room,42,2,10,4,'#ffe28a');
+      rect(room,28,2,8,6,'#8a8a96');
+      rect(room,12,10,40,46,'#d8434f'); rect(room,8,16,48,34,'#d8434f');
+      rect(room,16,14,32,38,'#fff0d2'); rect(room,12,20,40,26,'#fff0d2');
+      rect(room,30,20,4,14,'#3b2f48'); rect(room,30,31,12,4,'#3b2f48');
+      rect(room,30,31,4,4,'#d8434f');
+      rect(room,14,54,8,8,'#8a2f3b'); rect(room,42,54,8,8,'#8a2f3b');
+      room.restore();
+      ctx.drawImage(alarmCutscene,0,20,800,400,0,0,W,H);
+    }
     let first=true;
     try {
       painter=new window.p5(p=>{
@@ -1703,12 +1713,16 @@
           const t = reduced ? 2 : age;
           const ctx=p.drawingContext;
           ctx.imageSmoothingEnabled=false;
-          ctx.drawImage(staticScene(info.name,info.night),0,0);
-          const digging=info.screen==='dig';
-          const progress=digging&&finishedDigs<requestedDigs?digAge/digDuration:-1;
-          const covered=info.digCompleted?burialScoops:finishedDigs;
-          const beer={count:info.beerCompleted?10:finishedSips,progress:info.screen==='beer'&&finishedSips<requestedSips?sipAge/sipDuration:-1};
-          vision(ctx,info.name,t,info,preview,covered,progress,beer);
+          const alarmScene=info.name==='home'&&['ready-alarm','mini-alarm','after-alarm'].includes(info.stage);
+          if(alarmScene) drawAlarmCutscene(ctx,info.stage==='after-alarm'?1:0,t*1000);
+          else {
+            ctx.drawImage(staticScene(info.name,info.night),0,0);
+            const digging=info.screen==='dig';
+            const progress=digging&&finishedDigs<requestedDigs?digAge/digDuration:-1;
+            const covered=info.digCompleted?burialScoops:finishedDigs;
+            const beer={count:info.beerCompleted?10:finishedSips,progress:info.screen==='beer'&&finishedSips<requestedSips?sipAge/sipDuration:-1};
+            vision(ctx,info.name,t,info,preview,covered,progress,beer);
+          }
           if(info.stage==='burial-blackout') {
             const dark=reduced?.88:.93*unit((age-.42)/1.32);
             rect(ctx,0,0,W,H,'rgba(12,10,24,'+dark+')');
@@ -1725,7 +1739,7 @@
         const key=name+':'+state.sequenceId;
         const changed=key!==info.key;
         if(changed){
-          age=0; preview=-1; first=true;
+          age=0; preview=-1; first=true; alarmCutscene=null;
           if(name!=='burial') { requestedDigs=0; finishedDigs=0; digAge=0; }
           if(name!=='beer') { requestedSips=0; finishedSips=0; sipAge=0; }
         }
