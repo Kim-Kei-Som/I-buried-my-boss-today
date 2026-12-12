@@ -933,7 +933,7 @@
             <div class="alarm-shaker">
               <div class="alarm-scene" aria-hidden="true">
                 <i class="al-window"><b></b></i><i class="al-shelf"><b></b><b></b><b></b><b></b><b></b></i>
-                <i class="al-bed"></i><i class="al-pillow"></i><i class="wake-torso"></i>
+                <i class="al-bed"></i><i class="al-pillow"></i><span class="wake-body-mask"><i class="wake-torso"></i></span>
                 <span class="wake-sleeper"><canvas class="wake-face is-tired" width="104" height="104"></canvas><canvas class="wake-face is-calm" width="104" height="104"></canvas></span>
                 <i class="al-blanket"></i><i class="al-stand"><b></b></i><i class="al-rug"></i>
                 <span class="wake-z"><b>Z</b><b>z</b><b>z</b></span>
@@ -1625,7 +1625,7 @@
       digCount, beerCount, reports };
     write(SAVE_KEY, JSON.stringify(saved));
   }
-  function destroyMini() { if (mini) mini.destroy(); mini = null; miniKey = ''; els.mini.classList.remove('is-urgent-screen', 'is-warn-screen'); miniProgress.lastSec = null; }
+  function destroyMini() { if (mini) mini.destroy(); mini = null; miniKey = ''; clearPenalty(); els.mini.classList.remove('is-urgent-screen', 'is-warn-screen'); miniProgress.lastSec = null; }
   function miniProgress(progress) {
     const c = miniCopy[progress.kind || (state.mini && state.mini.kind)] || miniCopy.train;
     const remaining = Math.max(0, Number(progress.remainingMs) || 0);
@@ -1732,7 +1732,16 @@
       }
     });
   }
+  function clearPenalty() {
+    clearTimeout(showPenalty.timer); showPenalty.timer = 0;
+    const chip = $('timer-penalty'); chip.textContent = ''; chip.classList.remove('is-shown');
+    chip.closest('.timer').classList.remove('is-hit');
+  }
+  $('timer-penalty').addEventListener('animationend', event => {
+    if (event.animationName === 'penalty-pop') clearPenalty();
+  });
   function showPenalty(ms = 2000) {
+    if (state.screen !== 'mini') return;
     const chip = $('timer-penalty'), box = chip.closest('.timer');
     chip.textContent = `${ms / 1000}초 감소`;
     chip.classList.remove('is-shown'); box.classList.remove('is-hit'); void chip.offsetWidth;

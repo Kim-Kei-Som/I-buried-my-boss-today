@@ -106,7 +106,7 @@
     const height=snap(actorHeight*size);
     const left=snap(-width/2);
     const px=snap(x), py=snap(y);
-    shadow(ctx,px,py,15*size);
+    if(opts.shadow!==false) shadow(ctx,px,py,15*size);
     ctx.save();
     ctx.imageSmoothingEnabled=false;
     ctx.translate(px,py);
@@ -765,12 +765,12 @@
     rect(ctx,x+1,ground-3,w-7,4,'#364665');
     rect(ctx,x+1,ground-3,w-7,1,'#8ba0b4');
   }
-  function streetLamp(ctx,x,y,height) {
+  function streetLamp(ctx,x,y,height,withLight=true) {
     rect(ctx,x-2,y+height-3,6,4,'#29324d');
     rect(ctx,x,y,3,height,'#283953'); rect(ctx,x,y,1,height,'#60728c');
     rect(ctx,x,y,14,2,'#2d405b');
     rect(ctx,x+8,y+1,8,3,'#435c76'); rect(ctx,x+9,y+3,6,1,'#e6cdc3');
-    light(ctx,x+12,y+6,23,34,'#c2b4d487',.63);
+    if(withLight) light(ctx,x+12,y+6,23,34,'#c2b4d487',.63);
     rect(ctx,x-6,y+height+1,12,1,'#a2a1bd60');
   }
   function planter(ctx,x,y,width) {
@@ -1185,7 +1185,7 @@
     else if(name==='burial') rooftop(ctx,night);
     else street(ctx,name,night);
     skyOverride=null;
-    if(morning!==null) morningGrade(ctx,morning);
+    if(morning!==null&&name!=='title') morningGrade(ctx,morning);
     // Quiet edge shading unifies scenes while keeping the sprites and props sharp.
     rect(ctx,0,0,W,2,'#131e34a6'); rect(ctx,0,H-2,W,2,'#131e34a6');
     sceneCache.set(key,canvas);
@@ -1339,21 +1339,38 @@
     rect(ctx,153,94,4,2,'#edaab1b8'); rect(ctx,164,94,3,2,'#edaab1b8');
     rect(ctx,224,82,3,2,'#edaab1b8'); rect(ctx,236,82,3,2,'#edaab1b8');
   }
+  function titlePedestrians(t) {
+    const crossing=W+64;
+    return [
+      {x:52,y:150,variant:'commuterH',scale:1.18},
+      {x:362,y:152,variant:'commuterC',scale:1.22},
+      {x:reducedMotion?282:W+32-(t*21+104)%crossing,y:162,variant:'passenger',scale:1.37,distance:t*21,facing:'left'},
+      {x:reducedMotion?164:(t*26+144)%crossing-32,y:168,variant:'player',scale:1.61,distance:t*26,facing:'right'}
+    ];
+  }
+  function titlePedestrian(ctx,person) {
+    const size=person.scale*.79, foot=person.y-size;
+    ctx.save();
+    ctx.translate(snap(person.x),snap(foot)); ctx.scale(1,.23);
+    ctx.fillStyle='#1b243a68'; ctx.beginPath(); ctx.arc(0,0,10*size,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#1820347d'; ctx.beginPath(); ctx.arc(0,0,6*size,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+    character(ctx,person.x,person.y,person.variant,{scale:person.scale,distance:person.distance,facing:person.facing,shadow:false});
+  }
+  function titleStreet(ctx,t) {
+    const layers=titlePedestrians(t).map(person=>({depth:person.y,paint:()=>titlePedestrian(ctx,person)}));
+    layers.push({depth:164,paint:()=>streetLamp(ctx,307,91,72,false)},
+      {depth:165,paint:()=>streetLamp(ctx,121,96,68,false)},
+      {depth:194,paint:()=>car(ctx,((t*32+136)%520)-66,179,'#7383a2')});
+    layers.sort((back,front)=>back.depth-front.depth).forEach(layer=>layer.paint());
+  }
   function vision(ctx,name,t,data,preview,dug,progress,beer) {
     const self=(x,y,opts={})=>character(ctx,x,y,'player',opts);
     if(name==='title'){
-      car(ctx,((t*32+136)%520)-66,174,'#7383a2');
-      const crossing=W+64;
-      const outbound=t*28;
-      const inbound=t*24;
-      character(ctx,54,154,'commuterH',{scale:1.31});
-      character(ctx,359,155,'commuterC',{scale:1.34});
-      self(reducedMotion?167:(outbound+144)%crossing-32,155,{distance:outbound,scale:1.77});
-      character(ctx,reducedMotion?287:W+32-(inbound+92)%crossing,166,'passenger',{
-        distance:inbound,scale:1.44,facing:'left'
-      });
+      titleStreet(ctx,t);
       if (t%3>.5) star(ctx,290,53,'#c5d0e1');
       for(let i=0;i<9;i++) rect(ctx,60+rnd(i+7)*306,61+(i*17-t*7+1600)%85,1,1,'#d7c8e878');
+      morningGrade(ctx,morningProgress.title);
     } else if(name==='receipt'){
       self(55,159,{scale:1.5});
     } else if(name==='beer'){

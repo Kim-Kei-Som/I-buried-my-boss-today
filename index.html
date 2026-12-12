@@ -12,7 +12,7 @@
   <link rel="preload" href="assets/fonts/Galmuri14.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/SUIT-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/SUIT-Medium.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=20261213-finish">
+  <link rel="stylesheet" href="style.css?v=20261213-visual5">
 </head>
 <body>
   <div class="game-shell">
@@ -85,7 +85,7 @@
           <div class="start-controls">
             <button id="start-button" class="button button-primary" disabled>출근하기 <span aria-hidden="true">→</span></button>
             <button id="continue-button" class="button button-secondary" hidden disabled>이어하기</button>
-            <button id="case-button" class="button button-secondary" disabled>골라서 시작</button>
+            <button id="case-button" class="button button-secondary" disabled>장면 선택</button>
           </div>
           <div class="title-notes">
             <span id="collection-status" class="collection-status">엔딩 0 / 2</span>
@@ -242,7 +242,7 @@
     </main>
   </div>
   <dialog id="case-dialog" aria-labelledby="case-title">
-    <h2 id="case-title">골라서 시작</h2>
+    <h2 id="case-title">장면 선택</h2>
     <p class="quiet-note">고른 장면부터 이어서 플레이합니다.</p>
     <nav class="case-tabs" role="tablist" aria-label="장면 종류">
       <button id="case-tab-mini" role="tab" data-case-tab="mini" aria-controls="case-group-mini" aria-selected="true">미니게임</button>
@@ -308,10 +308,10 @@
   <noscript>JavaScript를 허용해야 게임을 실행할 수 있습니다.</noscript>
   <img id="actor-atlas" src="assets/images/monday-actors.png" alt="" hidden>
   <script src="libraries/p5.min.js"></script>
-  <script src="world.js?v=20261213-finish"></script>
-  <script src="libraries/qrcode.js?v=20261213-finish"></script>
-  <script src="outcome.js?v=20261213-finish"></script>
-  <script src="ending-card.js?v=20261213-finish"></script>
-  <script src="sketch.js?v=20261213-finish"></script>
+  <script src="world.js?v=20261213-visual5"></script>
+  <script src="libraries/qrcode.js?v=20261213-visual5"></script>
+  <script src="outcome.js?v=20261213-visual5"></script>
+  <script src="ending-card.js?v=20261213-visual5"></script>
+  <script src="sketch.js?v=20261213-visual5"></script>
 </body>
 </html>
