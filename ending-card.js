@@ -10,7 +10,6 @@
   const shareButton = $('share-ending-card');
   const closeButton = $('close-ending-card');
   const status = $('ending-card-status');
-  const miniLabels = ['잠 깨기', '빈자리', '자료 작성', '자료 수정', '칼퇴 작전'];
   let currentCard = null, cardRequest = 0;
   openButton.disabled = downloadButton.disabled = true;
   shareButton.hidden = preview.hidden = qrCanvas.hidden = true;
@@ -90,91 +89,48 @@
     });
     if (!atlas.naturalWidth) throw new Error('Missing artwork');
     if (document.fonts) await Promise.all([
-      document.fonts.load('700 84px "Galmuri11"'), document.fonts.load('400 30px "Galmuri14"'),
+      document.fonts.load('700 78px "Galmuri11"'),
       document.fonts.load('400 30px "SUIT"'), document.fonts.load('500 30px "SUIT"'), document.fonts.load('700 88px "SUIT"')
     ]);
-    return new Promise((resolve, reject) => {
-      const actor = new Image();
-      actor.onload = () => resolve(actor); actor.onerror = reject;
-      actor.src = window.BossArtwork.sprite('player');
-    });
+
   }
 
-  function drawCard(result, actor, matrix) {
-    const canvas = document.createElement('canvas'); canvas.width = 1080; canvas.height = 1440;
+  function drawCard(result) {
+    const canvas = document.createElement('canvas'); canvas.width = canvas.height = 1080;
     const paint = canvas.getContext('2d');
-    const darkEnding = result.ending === 'burial';
-    const accent = darkEnding ? '#e49ba9' : result.helped ? '#efb2c7' : '#c7d99c';
-    const ink = '#22263b', paper = '#fff0d9', muted = '#6b5c6d';
+    const buried = result.ending === 'burial';
+    const called = !buried && result.helped;
+    const exhausted = !buried && result.stress >= 85;
+    const accent = buried ? '#e0b496' : called ? '#efb9cf' : exhausted ? '#edbc78' : '#b9d3b0';
+    const background = buried ? '#26212d' : called ? '#28253e' : exhausted ? '#30283a' : '#242b3d';
+    const paper = '#fff4e4', muted = '#c3bac4';
     const date = new Date(result.playedAt + 9 * 3600000).toISOString().slice(0, 10).replace(/-/g, '.');
-    const title = darkEnding ? '상사를 묻었다' : result.late ? '퇴근 완료' : '무사 퇴근';
-    const text = (line, x, y, font, color = ink) => { paint.font = font; paint.fillStyle = color; paint.fillText(line, x, y); };
-    const rule = (y, color = '#a88984') => { paint.fillStyle = color; paint.fillRect(104, y, 872, 2); };
+    const title = buried ? '상사를 묻었다' : result.late ? '퇴근 완료' : '무사 퇴근';
+    const caption = buried ? '오늘은 여기까지.' : called ? '내일은 좀 괜찮을지도.' : exhausted ? '퇴근은 퇴근이다.' : '오늘도 끝.';
+    const text = (line, x, y, font, color = paper) => {
+      paint.font = font; paint.fillStyle = color; paint.fillText(line, x, y);
+    };
     paint.imageSmoothingEnabled = false;
-    paint.fillStyle = '#171c30'; paint.fillRect(0, 0, 1080, 1440);
-    paint.strokeStyle = '#a88a8a'; paint.lineWidth = 2; paint.strokeRect(32, 32, 1016, 1376);
-    paint.fillStyle = accent; paint.fillRect(72, 65, 46, 7);
-    text(result.mode === 'case' ? '한 장면 플레이 기록' : '나는 오늘 상사를 묻었다', 72, 116, '400 30px "Galmuri14"', '#dcc5bd');
-    text(title, 72, 204, '700 84px "Galmuri11"', paper);
-    text(darkEnding ? '오늘은 여기까지.' : result.helped ? '내일은 좀 괜찮을지도.' : '오늘도 끝.', 76, 246, '400 30px "Galmuri14"', accent);
+    paint.fillStyle = background; paint.fillRect(0, 0, 1080, 1080);
+    text('나는 오늘 상사를 묻었다', 64, 69, '500 25px "SUIT"', muted);
+    paint.textAlign = 'right'; text(date, 1016, 69, '400 25px "SUIT"', muted); paint.textAlign = 'left';
+    text(title, 60, 176, '700 78px "Galmuri11"');
+    text(caption, 65, 230, '500 32px "SUIT"', accent);
 
-    const scene = window.BossArtwork.backdrop(darkEnding ? 'burial' : 'safe', result.late);
-    paint.drawImage(scene, 72, 274, 936, 468);
-    paint.fillStyle = '#111a2a38'; paint.fillRect(72, 274, 936, 468);
-    paint.drawImage(actor, 698, 382, 240, 330);
-    paint.strokeStyle = accent; paint.lineWidth = 4; paint.strokeRect(72, 274, 936, 468);
-    paint.fillStyle = '#1c243be8'; paint.fillRect(96, 660, 492, 54);
-    text(`${date}  ·  ${result.clock}`, 116, 697, '500 28px "SUIT"', '#fff0dc');
+    const sceneKind = buried ? 'burial' : called ? 'jisoo' : 'safe';
+    const scene = window.BossArtwork.endingScene(sceneKind, { stress: result.stress, late: result.late });
+    paint.save();
+    paint.beginPath(); paint.rect(0, 282, 1080, 594); paint.clip();
+    paint.drawImage(scene, -54, 282, 1188, 594);
+    paint.restore();
+    paint.fillStyle = accent; paint.fillRect(64, 874, 70, 4);
 
-    paint.fillStyle = paper; paint.fillRect(72, 770, 936, 466);
-    for (let tooth = 0; tooth < 52; tooth++) {
-      paint.fillRect(72 + tooth * 18, 1236, 10, 7);
-    }
-    text(`${result.name}의 월요일`, 104, 824, '700 36px "SUIT"');
-    text('최종 스트레스', 104, 873, '400 26px "SUIT"', muted);
-    text(String(result.stress), 100, 960, '700 88px "SUIT"', darkEnding ? '#9c4357' : '#4b6153');
-    const scoreWidth = paint.measureText(String(result.stress)).width;
-    text('/ 100', 118 + scoreWidth, 955, '400 30px "SUIT"', muted);
-    paint.fillStyle = '#d6c7bd'; paint.fillRect(104, 985, 418, 12);
-    paint.fillStyle = darkEnding ? '#b85b6e' : '#789679'; paint.fillRect(104, 985, Math.max(4, 418 * result.stress / 100), 12);
-    text('마지막 시각', 650, 873, '400 26px "SUIT"', muted);
-    text(result.clock, 648, 929, '700 44px "SUIT"');
-    text(darkEnding ? '인내심 한계' : result.late ? '야근 후 퇴근' : '정시 퇴근', 650, 981, '500 28px "SUIT"', muted);
-    rule(1020);
-
-    const choiceLabels = ['출근길', '업무 기준', '동료의 부탁'];
-    const choiceValues = [result.choices[0] === 'taxi' ? '엘리베이터 · 택시' : result.choices[0] === 'train' ? '계단 · 지하철' : '미진행',
-      result.choices[1] === true ? '기준 확인' : result.choices[1] === false ? '바로 시작' : '미진행',
-      result.choices[2] === true ? '지수 도움' : result.choices[2] === false ? '내 업무 먼저' : '미진행'];
-    choiceLabels.forEach((label, index) => {
-      const x = 104 + index * 294;
-      text(label, x, 1065, '400 24px "SUIT"', muted);
-      text(choiceValues[index], x, 1110, '500 28px "SUIT"');
-    });
-    rule(1138);
-    result.minis.forEach((passed, index) => {
-      const center = 184 + index * 178;
-      paint.fillStyle = passed === true ? '#688d74' : passed === false ? '#ae6473' : '#afa39f';
-      paint.beginPath(); paint.arc(center, 1176, 12, 0, Math.PI * 2); paint.fill();
-      paint.fillStyle = '#fff7e9';
-      if (passed === true) {
-        paint.lineWidth = 3; paint.strokeStyle = '#fff7e9'; paint.beginPath();
-        paint.moveTo(center - 6, 1176); paint.lineTo(center - 1, 1181); paint.lineTo(center + 7, 1171); paint.stroke();
-      } else if (passed === false) {
-        paint.fillRect(center - 5, 1174, 10, 3);
-      } else paint.fillRect(center - 3, 1174, 6, 3);
-      paint.textAlign = 'center'; text(miniLabels[index], center, 1216, '400 23px "SUIT"'); paint.textAlign = 'left';
-    });
-
-    text('나의 월요일 기록', 72, 1312, '400 30px "Galmuri14"', paper);
-    text(result.mode === 'case' ? '엔딩 인증 카드 · 한 장면 플레이' : '엔딩 인증 카드 · 전체 플레이', 74, 1357, '400 24px "SUIT"', '#c8b6bc');
-    if (matrix) {
-      const stamp = document.createElement('canvas'); drawQr(stamp, matrix);
-      paint.drawImage(stamp, 828, 1248, 156, 156);
-    } else {
-      paint.fillStyle = accent;
-      for (let tile = 0; tile < 7; tile++) paint.fillRect(866 + tile % 3 * 26, 1300 + Math.floor(tile / 3) * 26, 16, 16);
-    }
+    text(`${result.name}의 월요일`, 64, 956, '700 36px "SUIT"');
+    text(result.mode === 'case' ? '한 장면 플레이' : result.clock, 66, 1006, '400 28px "SUIT"', muted);
+    paint.textAlign = 'right';
+    text('최종 스트레스', 1016, 938, '400 25px "SUIT"', muted);
+    text(`${result.stress} / 100`, 1016, 1006, '700 48px "SUIT"', accent);
+    paint.textAlign = 'left';
     return { canvas, date };
   }
 
@@ -188,8 +144,8 @@
     const profile = normalizeResult(result);
     const address = shareAddress(profile);
     const matrix = address ? window.EndingQr.encode(address) : null;
-    const actor = await readyArtwork();
-    const { canvas, date } = drawCard(profile, actor, matrix);
+    await readyArtwork();
+    const { canvas, date } = drawCard(profile);
     const blob = await new Promise((resolve, reject) => canvas.toBlob(image => image ? resolve(image) : reject(new Error('Image export failed')), 'image/png'));
     if (request !== cardRequest) return null;
     if (currentCard) URL.revokeObjectURL(currentCard.imageUrl);

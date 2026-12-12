@@ -15,7 +15,7 @@
   const PRE_BLACKOUT_VERSION = 8;
   const PRE_RECEIPT_VERSION = 7;
   const PRE_WAIT_VERSION = 6;
-  const CASES = ['alarm', 'train', 'typing', 'revision', 'revision-extreme', 'escape'];
+  const CASES = ['alarm', 'elevator', 'train', 'question', 'typing', 'typing-unasked', 'help', 'revision', 'revision-extreme', 'escape', 'escape-edge', 'beer', 'beer-jisoo', 'burial'];
   const REVISION_EXTRA_ERRORS = 9;
   const REVISION_ASKED_ERRORS = 6;
   const KINDS = ['alarm', 'train', 'typing', 'revision', 'escape'];
@@ -78,7 +78,7 @@
         : '정신을 차리니 옥상 화단이었다.\n내가 부장을 죽였다.'
     };
     const workedLate = storyState.flags.leftOnTime === false;
-    const helpedJisoo = storyState.history.some(entry => entry.type === 'choice' && entry.id === 'help' && entry.index === 0);
+    const helpedJisoo = storyState.flags.helped === true;
     let endingText = workedLate ? '결국 야근했네.\n그래도 오늘 일은 끝났다.' : '밖이 아직 밝다.\n얼마 만의 칼퇴냐.';
     if (storyState.beerCompleted) endingText = helpedJisoo ? '잔을 내려놓는데 전화가 울렸다.\n지수다.' : '씻고 맥주 한 캔.\n오늘도 끝.';
     return {
@@ -158,7 +158,7 @@
         alarm: { durationMs: 7000, total: 100, difficulty: 'normal' },
         train: { durationMs: 15000, total: 1, opportunities: 6, difficulty: 'hard' },
         typing: { durationMs: 30000, total: 3, difficulty: 'hard' },
-        revision: { durationMs: 20000, total: asked ? REVISION_ASKED_ERRORS : REVISION_EXTRA_ERRORS, difficulty: asked ? 'hard' : 'extreme' },
+        revision: { durationMs: 15000, total: asked ? REVISION_ASKED_ERRORS : REVISION_EXTRA_ERRORS, difficulty: asked ? 'hard' : 'extreme' },
         escape: { durationMs: 20000, total: 1, difficulty: 'hard' }
       }[kind];
       storyState.mini = Object.assign({ kind: kind, asked: asked, seed: seedNumber(seed + ':' + kind) }, config);
@@ -313,16 +313,31 @@
       } else if (id === 'train') {
         storyState.stress = 50; storyState.assumedFlags = ['route'];
         storyState.caseNote = '회사 도착할 때까지만 앉아서 가자.'; enterMini('train');
-      } else if (id === 'typing') {
-        storyState.stress = 40; storyState.flags.asked = true; storyState.assumedFlags = ['route', 'asked', 'train'];
-        storyState.caseNote = '기준도 확인했으니 이제 쓰기만 하면 된다.'; enterMini('typing');
+      } else if (id === 'typing' || id === 'typing-unasked') {
+        storyState.stress = 40; storyState.flags.asked = id === 'typing'; storyState.assumedFlags = ['route', 'asked', 'train'];
+        storyState.caseNote = storyState.flags.asked ? '기준도 확인했으니 이제 쓰기만 하면 된다.' : '일단 내 판단대로 해보자. 수정할 일 없겠지.'; enterMini('typing');
       } else if (id === 'revision' || id === 'revision-extreme') {
         storyState.stress = 55; storyState.flags.asked = id === 'revision'; storyState.flags.helped = false;
         storyState.assumedFlags = ['route', 'asked', 'helped', 'train', 'typing'];
         storyState.caseNote = storyState.flags.asked ? '오전에 기준을 물어봤다. 바뀐 값만 찾으면 된다.' : '아침에 안 물어봤더니 기준부터 틀렸다. 전부 다시 봐야 한다.';
         enterMini('revision');
+      } else if (id === 'elevator' || id === 'question' || id === 'help') {
+        storyState.stress = id === 'elevator' ? 55 : 40;
+        storyState.flags.asked = id === 'help' ? true : null;
+        storyState.assumedFlags = id === 'elevator' ? ['alarm'] : id === 'question' ? ['alarm', 'route', 'train'] : ['alarm', 'route', 'train', 'asked', 'typing'];
+        enterChoice(id);
+      } else if (id === 'beer' || id === 'beer-jisoo' || id === 'burial') {
+        storyState.stress = id === 'burial' ? 100 : 35;
+        storyState.flags.helped = id === 'beer-jisoo';
+        storyState.flags.leftOnTime = true;
+        storyState.assumedFlags = ['alarm', 'route', 'asked', 'helped', 'train', 'typing', 'revision', 'escape'];
+        if (id === 'burial') {
+          storyState.ending = makeEnding(storyState, 'burial');
+          moved('ending', 'ending-burial', null, '18:00', '오늘의 결말');
+        } else finishEnding('safe');
       } else {
-        storyState.stress = 60; storyState.flags.asked = true; storyState.flags.helped = false;
+        storyState.stress = id === 'escape-edge' ? 95 : 60;
+        storyState.flags.asked = true; storyState.flags.helped = false;
         storyState.assumedFlags = ['route', 'asked', 'helped', 'train', 'typing', 'revision'];
         storyState.caseNote = '보낼 건 다 보냈다. 부장님 오기 전에 나가자.'; enterMini('escape');
       }
@@ -406,7 +421,8 @@
   if (global) global.BossMinigames = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
-  const VERSION = 8;
+  const VERSION = 9;
+  const PRE_RANDOM_ALARM_VERSION = 8;
   const PRE_REACTIVE_ALARM_VERSION = 7;
   const CHANGED_CONTENT_VERSION = 6;
   const ORIGINAL_VERSION = 5;
@@ -434,7 +450,8 @@
   const ALARM_DURATION = 7000;
   const ALARM_BEAT_MS = 650;
   const WAKE_GAIN = 5, WAKE_PENALTY = 20, SNOOZE_PENALTY_MS = 1000;
-  const SNOOZE_DURATION = 720;
+  const SNOOZE_DURATION = 850;
+  const SNOOZE_SPOTS = [[24, 48], [47, 50], [25, 77], [50, 76]];
   const WAKE_LINES = ['눈 좀 떠라…', '조금만 더!', '이제 일어나자.', '거의 다 깼다!'];
   const PENALTY_MS = 2000;       // 지하철·수정 미니게임에서 틀린 곳을 누르면 잃는 시간
   const BOSS_SPOT_RANGE = 190;   // 이 거리 안에서, 사이에 가구가 없으면 발견
@@ -481,17 +498,22 @@
   function makeModel(kind, asked, seed, extraErrors = REVISION_EXTRA_ERRORS) {
     const random = rng(seed);
     const model = { version: VERSION, kind, seed, asked, status: 'ready', elapsedMs: 0,
-      durationMs: kind === 'typing' ? 30000 : kind === 'escape' || kind === 'revision' ? 20000 : kind === 'alarm' ? ALARM_DURATION : 15000,
+      durationMs: kind === 'typing' ? 30000 : kind === 'escape' ? 20000 : kind === 'alarm' ? ALARM_DURATION : 15000,
       completed: 0, total: kind === 'alarm' ? 100 : kind === 'typing' ? 3 : kind === 'revision' ? (asked ? REVISION_ASKED_ERRORS : extraErrors) : 1,
       wrongClicks: 0, message: '' };
     if (kind === 'alarm') {
-      model.wake = 0; model.wakeClicks = 0; model.nextSnoozeClick = 2 + Math.floor(random() * 3);
+      model.wake = 0; model.wakeClicks = 0;
       model.pointer = { x: 34, y: 62, width: 24, height: 14 }; model.popup = null;
+      model.dismissedSnoozes = [];
+      model.snoozes = [1300, 3200, 5100].map(time => {
+        const [x, y] = SNOOZE_SPOTS[Math.floor(random() * SNOOZE_SPOTS.length)];
+        return { x, y, fromMs: time + Math.floor(random() * 361) - 180 };
+      });
     } else if (kind === 'train') {
       let last = -1;
       model.schedule = [1450, 3550, 5800, 8050, 10450, 12800].map(time => {
         let slot = Math.floor(random() * 8); if (slot === last) slot = (slot + 1) % 8; last = slot;
-        return { slot, fromMs: time + Math.floor(random() * 251) - 125, durationMs: 250 + Math.floor(random() * 101) };
+        return { slot, fromMs: time + Math.floor(random() * 251) - 125, durationMs: Math.round((250 + Math.floor(random() * 101)) * .9) };
       });
     } else if (kind === 'typing') {
       model.value = ''; model.submissions = 0;
@@ -599,10 +621,13 @@
       const popup = snoozeAt();
       return popup && Math.abs(point.x - popup.x) <= popup.width / 2 && Math.abs(point.y - popup.y) <= popup.height / 2;
     }
-    function openSnooze(point) {
-      model.popup = { ...point, x: clamp(point.x, point.width / 2, 100 - point.width / 2),
-        y: clamp(point.y, point.height / 2, 100 - point.height / 2), untilMs: model.elapsedMs + SNOOZE_DURATION };
-      model.nextSnoozeClick = model.wakeClicks + 2 + (model.seed + model.wakeClicks * 7) % 3;
+    function stepSnooze() {
+      const index = model.snoozes.findIndex((popup, i) => model.elapsedMs >= popup.fromMs && model.elapsedMs < popup.fromMs + SNOOZE_DURATION && !model.dismissedSnoozes.includes(i));
+      if (index < 0) { model.popup = null; return; }
+      if (model.popup?.index === index) return;
+      const scheduled = model.snoozes[index], { width, height } = model.pointer;
+      model.popup = { index, x: clamp(scheduled.x, width / 2, 100 - width / 2),
+        y: clamp(scheduled.y, height / 2, 100 - height / 2), width, height, untilMs: scheduled.fromMs + SNOOZE_DURATION };
     }
     function ringBeat() {
       if (model.status !== 'playing') return;
@@ -663,8 +688,7 @@
         if (model.elapsedMs >= model.durationMs) finish(false);
         else if (kind === 'escape') { stepBoss(dt); stepManager(dt); stepEscape(dt); }
         else if (kind === 'alarm') {
-          if (model.popup && model.elapsedMs >= model.popup.untilMs) model.popup = null;
-          ringBeat();
+          stepSnooze(); ringBeat();
         }
       }
       render(); publish(); return true;
@@ -680,11 +704,12 @@
         if (index !== 1 && index !== 2) return false;
         const pointer = alarmPointer(point);
         if (index === 1 || hitSnooze(pointer)) {
-          if (!snoozeAt()) return false;
-          model.popup = null; model.wrongClicks += 1; model.wake = Math.max(0, model.wake - WAKE_PENALTY);
+          const popup = snoozeAt();
+          if (!popup) return false;
+          model.dismissedSnoozes.push(popup.index); model.popup = null; model.wrongClicks += 1; model.wake = Math.max(0, model.wake - WAKE_PENALTY);
           model.completed = model.wake;
           onFeedback('penalty', { ms: SNOOZE_PENALTY_MS });
-          setMessage('앗, 다시 졸려… 누를 곳을 바꿔야겠다.'); addTime(SNOOZE_PENALTY_MS);
+          setMessage('아, 누르면 안 되는데…'); addTime(SNOOZE_PENALTY_MS);
         } else {
           const before = wakeStage();
           model.pointer = pointer; model.wakeClicks += 1;
@@ -693,7 +718,6 @@
           if (model.wake >= 100) setMessage('일어나자!');
           else if (wakeStage() !== before) setMessage(WAKE_LINES[wakeStage()]);
           if (alarmWin()) return true;
-          if (model.wakeClicks >= model.nextSnoozeClick) openSnooze(pointer);
         }
       } else if (kind === 'revision') {
         if (index < 0 || index >= model.cells.length || model.correctedSlots.includes(index)) return false;
@@ -857,7 +881,7 @@
           </div>
           <footer class="mini-feedback">
             <p class="mini-live" role="status" aria-live="polite"></p>
-            <p class="mini-instruction">빈자리가 생기면 클릭하세요. 잘못 누르면 2초를 잃습니다.</p>
+            <p class="mini-instruction">빈자리를 클릭해 앉기 · 잘못 누르면 −2초</p>
           </footer>`;
         const grid = query('.mini-seat-grid');
         seatButtons = window.BossArtwork.seats.map(({ x, y, w, h }, i) => {
@@ -913,7 +937,7 @@
           </div>
           <footer class="mini-feedback">
             <p class="mini-live" role="status" aria-live="polite"></p>
-            <p class="mini-instruction">캐릭터를 계속 클릭하세요. ‘5분만 더’는 피하세요.</p>
+            <p class="mini-instruction">캐릭터를 눌러 잠 깨우기 · ‘5분만 더’는 피하기</p>
           </footer>`;
         [['.wake-face.is-tired', 'tired'], ['.wake-face.is-calm', 'calm']].forEach(([selector, mood]) => {
           const target = query(selector), image = new Image();
@@ -980,7 +1004,7 @@
           </section>
           <footer class="mini-feedback">
             <p class="mini-live" role="status" aria-live="polite"></p>
-            <p class="mini-instruction" id="typing-instructions">입력한 뒤 Enter를 누르세요. 띄어쓰기와 마침표도 확인하세요.</p>
+            <p class="mini-instruction" id="typing-instructions"><kbd>Enter</kbd> 전송 <span>띄어쓰기·마침표까지 그대로</span></p>
           </footer>`;
         inputNode = query('.mini-typing-input');
         inputNode.addEventListener('compositionstart', () => { if (active()) composing = true; });
@@ -1018,7 +1042,7 @@
           </section>
           <footer class="mini-feedback">
             <p class="mini-live" role="status" aria-live="polite"></p>
-            <p class="mini-instruction">‘기준’과 값이 다른 줄을 클릭하세요. 맞는 줄을 누르면 2초를 잃습니다.</p>
+            <p class="mini-instruction">틀린 줄 클릭 · 잘못 누르면 −2초</p>
           </footer>`;
         const columns = root.querySelectorAll('.revision-rows');
         cellButtons = model.cells.map((cell, i) => {
@@ -1053,7 +1077,7 @@
           </div>
           <footer class="mini-feedback">
             <p class="mini-live" role="status" aria-live="polite"></p>
-            <p class="mini-instruction">방향키나 WASD로 움직여 오른쪽 위 출구로 나가세요. <span class="escape-touch-hint">방향 버튼을 길게 눌러 이동하세요.</span></p>
+            <p class="mini-instruction">방향키 / WASD 이동 · 오른쪽 위 출구로 <span class="escape-touch-hint">방향 버튼을 길게 눌러 이동</span></p>
           </footer>`;
         const board = query('.mini-office-board');
         window.BossArtwork.paintOfficeMap(query('.escape-map-art'), BOARD);
@@ -1207,7 +1231,7 @@
       if (destroyed || started) return false;
       try {
         const s = clone(snapshot);
-        if (!s || ![VERSION, PRE_REACTIVE_ALARM_VERSION, CHANGED_CONTENT_VERSION, ORIGINAL_VERSION, PRE_KEYBOARD_VERSION].includes(s.version) || s.kind !== kind || s.asked !== asked || !Number.isInteger(s.seed) || s.seed < 0 || s.seed > 4294967295 || !['ready', 'playing'].includes(s.status)) return false;
+        if (!s || ![VERSION, PRE_RANDOM_ALARM_VERSION, PRE_REACTIVE_ALARM_VERSION, CHANGED_CONTENT_VERSION, ORIGINAL_VERSION, PRE_KEYBOARD_VERSION].includes(s.version) || s.kind !== kind || s.asked !== asked || !Number.isInteger(s.seed) || s.seed < 0 || s.seed > 4294967295 || !['ready', 'playing'].includes(s.status)) return false;
         if (kind === 'alarm' && s.version !== VERSION) return false;
         if (s.version === CHANGED_CONTENT_VERSION && ['typing', 'revision'].includes(kind)) return false;
         if (Number.isInteger(options.seed) && s.seed !== (options.seed >>> 0)) return false;
@@ -1216,9 +1240,10 @@
         if (s.status === 'ready' && (s.elapsedMs !== 0 || s.completed !== 0)) return false;
         if (kind === 'alarm') {
           if (!Number.isInteger(s.wake) || s.wake < 0 || s.wake >= 100 || s.wake % WAKE_GAIN || s.wake !== s.completed) return false;
-          if (!Number.isInteger(s.wakeClicks) || s.wakeClicks < s.wake / WAKE_GAIN || s.wakeClicks > 10000 || !Number.isInteger(s.nextSnoozeClick) || s.nextSnoozeClick <= s.wakeClicks || s.nextSnoozeClick > s.wakeClicks + 4) return false;
+          if (!Number.isInteger(s.wakeClicks) || s.wakeClicks < s.wake / WAKE_GAIN || s.wakeClicks > 10000 || JSON.stringify(s.snoozes) !== JSON.stringify(base.snoozes)) return false;
+          if (!Array.isArray(s.dismissedSnoozes) || new Set(s.dismissedSnoozes).size !== s.dismissedSnoozes.length || s.dismissedSnoozes.some(index => !Number.isInteger(index) || index < 0 || index >= s.snoozes.length)) return false;
           const validPointer = pointer => pointer && Number.isFinite(pointer.x) && pointer.x >= 0 && pointer.x <= 100 && Number.isFinite(pointer.y) && pointer.y >= 0 && pointer.y <= 100 && Number.isFinite(pointer.width) && pointer.width >= 8 && pointer.width <= 70 && Number.isFinite(pointer.height) && pointer.height >= 8 && pointer.height <= 45;
-          if (!validPointer(s.pointer) || s.popup && (!validPointer(s.popup) || !Number.isFinite(s.popup.untilMs) || s.popup.untilMs <= s.elapsedMs || s.popup.untilMs > s.elapsedMs + SNOOZE_DURATION)) return false;
+          if (!validPointer(s.pointer) || s.popup && (!validPointer(s.popup) || !Number.isInteger(s.popup.index) || s.popup.index < 0 || s.popup.index >= s.snoozes.length || s.dismissedSnoozes.includes(s.popup.index) || s.popup.untilMs !== s.snoozes[s.popup.index].fromMs + SNOOZE_DURATION || s.popup.untilMs <= s.elapsedMs || s.popup.untilMs > s.elapsedMs + SNOOZE_DURATION)) return false;
         }
         if (kind === 'train' && JSON.stringify(s.schedule) !== JSON.stringify(base.schedule)) return false;
         if (kind === 'typing' && (typeof s.value !== 'string' || s.value.length > 1000 || !Number.isInteger(s.submissions) || s.submissions < 0 || s.submissions > 10000)) return false;
@@ -1267,11 +1292,11 @@
   const storyScreens = ['choice', 'result', 'mini-ready', 'mini-result'];
   const kinds = ['alarm', 'train', 'typing', 'revision', 'escape'];
   const miniCopy = {
-    alarm: { title: '잠 깨기', context: '기상 미션', controls: '마우스 클릭 · 제한 시간 7초', guide: '캐릭터를 연속으로 클릭해 잠을 깨우세요.', note: '누른 자리에 ‘5분만 더’가 나타납니다. 팝업을 피해 다른 곳을 누르세요.', start: '일어나기', timer: '남은 시간' },
-    train: { title: '빈자리 사수', context: '출근길', controls: '마우스 클릭 · 제한 시간 15초', guide: '빈자리가 보이면 바로 클릭해서 앉으세요.', note: '사람이 앉아 있는 자리를 누르면 2초를 잃습니다.', start: '자리 잡기', timer: '도착까지' },
-    typing: { title: '자료 작성', context: '오전 업무', controls: '키보드 입력 · 제한 시간 30초', guide: '예시 문장 3개를 그대로 입력하고, 한 문장마다 Enter를 누르세요.', note: '띄어쓰기와 문장부호까지 맞아야 전송됩니다.', start: '작성 시작', timer: '제출까지' },
-    revision: { title: '자료 수정', context: '오후 업무', controls: '마우스 클릭 · 제한 시간 20초', guide: '‘기준’과 ‘내 자료’를 비교해 값이 다른 줄을 클릭하세요.', note: '맞는 줄을 누르면 2초를 잃습니다.', start: '수정 시작', timer: '마감까지' },
-    escape: { title: '칼퇴 작전', context: '퇴근 직전', controls: '방향키 또는 WASD', guide: '부장과 과장을 피해 오른쪽 위 출구로 나가세요.', note: '가구에 부딪히면 출발 지점으로 돌아갑니다. 잡히면 실패합니다.', start: '퇴근하기', timer: '6시까지' }
+    alarm: { title: '잠 깨기', context: '월요일 아침', controls: '7초', input: '마우스 클릭', guide: '캐릭터를 눌러 잠 깨우기', note: '‘5분만 더’가 뜨면 피해 누르세요.', start: '일어나기', timer: '남은 시간' },
+    train: { title: '빈자리 사수', context: '출근길', controls: '15초', input: '마우스 클릭', guide: '빈자리가 생기면 바로 앉기', note: '잘못 누르면 −2초', start: '자리 잡기', timer: '도착까지' },
+    typing: { title: '자료 작성', context: '오전 업무', controls: '30초', input: '키보드 입력', guide: '예시 문장 그대로, 세 번 전송하기', note: '다 썼으면 Enter · 띄어쓰기와 마침표도 그대로', start: '작성 시작', timer: '제출까지' },
+    revision: { title: '자료 수정', context: '오후 업무', controls: '15초', input: '마우스 클릭', guide: '기준표와 다른 값 찾아 고치기', note: '잘못 누르면 −2초', start: '수정 시작', timer: '마감까지' },
+    escape: { title: '칼퇴 작전', context: '퇴근 직전', controls: '20초', input: '방향키 / WASD', guide: '들키지 않고 오른쪽 위 출구까지', note: '가구에 부딪히면 처음부터 · 잡히면 실패', start: '퇴근하기', timer: '6시까지' }
   };
   const els = {
     stage: $('stage'), title: $('title-screen'), dialogue: $('dialogue'), receipt: $('receipt-screen'), ending: $('ending-screen'), world: $('world-view'),
@@ -1616,9 +1641,8 @@
     if (!frame) return;
     if (frame.scene === 'taxi') {
       const taxiReceipt = document.createElement('div'); taxiReceipt.className = 'taxi-receipt';
-      const taxiLabel = document.createElement('span'); taxiLabel.textContent = 'TAXI';
       const fareComment = document.createElement('p'); fareComment.className = 'taxi-note'; fareComment.textContent = '택시비만 날렸네.';
-      taxiReceipt.append(taxiLabel, fareComment); els.prop.append(taxiReceipt); els.prop.hidden = false; return;
+      taxiReceipt.append(fareComment); els.prop.append(taxiReceipt); els.prop.hidden = false; return;
     }
     if (!frame.message) return;
     const box = document.createElement('div'); box.className = 'message-prop';
@@ -1637,8 +1661,8 @@
       const marker = document.createElement('span'); marker.className = 'choice-mark'; marker.textContent = index === 0 ? 'A' : 'B'; marker.setAttribute('aria-hidden', 'true');
       const copy = document.createElement('span'), label = document.createElement('span'); label.className = 'choice-label'; label.textContent = option.label; copy.append(label);
       button.append(marker, copy);
-      const preview = () => { if (canPlay()) art?.setPreview(index); };
-      const clearPreview = () => art?.setPreview(-1);
+      const preview = () => { if (canPlay()) { art?.setPreview(index); worldOptions.children[index]?.classList.add('is-preview'); } };
+      const clearPreview = () => { art?.setPreview(-1); worldOptions.children[index]?.classList.remove('is-preview'); };
       const bindChoice = element => {
         element.addEventListener('pointerenter', preview);
         element.addEventListener('pointerleave', clearPreview);
@@ -1719,7 +1743,7 @@
       choices: [s.flags.route, s.flags.asked, s.flags.helped],
       minis: kinds.map(kind => s.miniResults[kind]), playedAt: Date.now(), mode: s.caseId ? 'case' : 'story'
     });
-    receiptFx(s.stress);
+    receiptFx(s.stress, s.ending.id);
     $('receipt-title').focus({ preventScroll: true });
     saved = null; remove(SAVE_KEY);
   }
@@ -1728,11 +1752,13 @@
     { max: 45, id: 'good', stamp: '무난한 하루', verdict: '이 정도면 무난했지.' },
     { max: 65, id: 'mid', stamp: '조금 지침', verdict: '오늘은 일찍 자야겠다.' },
     { max: 85, id: 'bad', stamp: '인내심 바닥', verdict: '한 번만 더 불렀으면 진짜…' },
-    { max: 101, id: 'worst', stamp: '한계 도달', verdict: '아무 말도 듣고 싶지 않다.' }
+    { max: 100, id: 'edge', stamp: '간신히 퇴근', verdict: '아슬아슬했지만, 오늘은 넘겼다.' }
   ];
   let receiptRaf = 0;
-  function receiptFx(score) {
-    const tier = receiptTiers.find(x => score < x.max) || receiptTiers[receiptTiers.length - 1];
+  function receiptFx(score, endingId) {
+    const tier = endingId === 'burial'
+      ? { id: 'worst', stamp: '상사를 묻었다', verdict: '선을 넘어 버렸다.' }
+      : receiptTiers.find(tier => score < tier.max) || receiptTiers[receiptTiers.length - 1];
     els.receipt.dataset.tier = tier.id; els.stage.dataset.tier = tier.id;
     $('receipt-stamp').textContent = tier.stamp; $('receipt-verdict').textContent = tier.verdict;
     const stamp = $('receipt-stamp'); stamp.classList.remove('is-stamped'); void stamp.offsetWidth; stamp.classList.add('is-stamped');
@@ -1762,11 +1788,19 @@
         box.append(piece);
       }
     }
-    if (score < 45) sound('relief'); else if (score >= 65) sound('stressUp');
+    if (!reducedMotion && tier.id === 'edge') {
+      for (let index = 0; index < 10; index++) {
+        const mote = document.createElement('i'); mote.className = 'relief-mote';
+        mote.style.cssText = `--x:${8 + Math.random() * 84}%;--d:${index * .4}s;--t:${5 + Math.random() * 3}s`;
+        box.append(mote);
+      }
+    }
+    if (score < 45 || tier.id === 'edge') sound('relief'); else if (score >= 65) sound('stressUp');
   }
   function renderEnding(s) {
     const e = s.ending;
     els.stage.dataset.ending = e.id;
+    els.stage.dataset.endingMood = e.id === 'burial' ? 'burial' : s.stress >= 85 ? 'edge' : 'safe';
     $('ending-clock').textContent = s.clock;
     $('ending-title').textContent = e.title;
     $('ending-subtitle').textContent = e.subtitle;
@@ -1931,11 +1965,12 @@
         $('mini-ready-note').dataset.route = isRevision ? (state.mini.asked ? 'confirmed' : 'unchecked') : '';
         $('mini-guide-title').textContent = c.title;
         $('mini-guide-controls').textContent = c.controls;
+        $('mini-guide-input').textContent = c.input;
         $('mini-guide-goal').textContent = c.guide;
-        $('mini-guide-warning').textContent = isRevision ? `틀린 곳은 모두 ${state.mini.total}개입니다. ${c.note}` : c.note;
+        $('mini-guide-warning').textContent = isRevision ? `${state.mini.total}곳 수정 · ${c.note}` : c.note;
         $('mini-ready-note').hidden = !isRevision;
         $('mini-ready-note').textContent = isRevision
-          ? (state.mini.asked ? '기준을 미리 확인해 수정할 곳이 줄었습니다.' : '기준을 묻지 않아 수정할 곳이 늘었습니다.') : '';
+          ? (state.mini.asked ? '아침에 물어보길 잘했다. 여섯 곳만 고치자.' : '안 물어봤더니… 아홉 곳이나 고쳐야 하네.') : '';
         $('mini-start-button').textContent = c.start;
         $('action-note').textContent = '';
       }
@@ -2068,7 +2103,7 @@
   $('case-close-button').addEventListener('click', () => closeDialog(els.cases));
   document.querySelectorAll('[data-case]').forEach(button => button.addEventListener('click', () => {
     if (!hasFocus() || !els.cases.open || els.confirm.open) return; const id = button.dataset.case; closeDialog(els.cases);
-    const action = () => { pendingMini = null; digCount = 0; reports = {}; game.restart(); game.startCase(id); };
+    const action = () => { pendingMini = null; digCount = 0; beerCount = 0; reports = {}; saved = null; remove(SAVE_KEY); game.restart(); game.startCase(id); };
     saved ? ask(action) : action();
   }));
   $('confirm-cancel').addEventListener('click', () => closeConfirm(false));
