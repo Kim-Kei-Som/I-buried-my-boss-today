@@ -100,14 +100,16 @@
     const paint = canvas.getContext('2d');
     const buried = result.ending === 'burial';
     const called = !buried && result.helped;
-    const exhausted = !buried && result.stress >= 85;
+    const rating = window.BossOutcome.rating(result.stress, result.ending);
+    const relationship = window.BossOutcome.relationship(result.helped);
+    const exhausted = rating.id === 'edge';
     const ink = '#49384f', muted = '#89737d', paper = '#fff5df';
-    const accent = buried ? '#9f514f' : called ? '#aa5479' : exhausted ? '#a67a36' : '#5c876c';
-    const tint = buried ? '#f2dcd1' : called ? '#f8e1df' : exhausted ? '#f6e7bf' : '#e6ead3';
+    const accent = ({ great: '#5c876c', good: '#5c876c', mid: '#79617e', bad: '#9a6c4e', edge: '#a67a36', worst: '#9f514f' })[rating.id];
+    const tint = ({ great: '#e6ead3', good: '#e6ead3', mid: '#e9e0e9', bad: '#f2e2d2', edge: '#f6e7bf', worst: '#f2dcd1' })[rating.id];
     const date = new Date(result.playedAt + 9 * 3600000).toISOString().slice(0, 10).replace(/-/g, '.');
     const ending = buried ? '상사를 묻었다' : result.late ? '퇴근 완료' : '무사 퇴근';
     const caption = buried ? '오늘은 여기까지.' : called ? '내일은 좀 괜찮을지도.' : exhausted ? '퇴근은 퇴근이다.' : '씻고 맥주 한 캔. 오늘도 끝.';
-    const stamp = buried ? '매장 완료' : called ? '직장 동료와 썸 시작' : exhausted ? '간신히 퇴근' : result.stress < 45 ? '무사히 생존' : '오늘도 버텼다';
+    const stamp = rating.stamp;
     const text = (line, x, y, font, color = ink) => {
       paint.font = font; paint.fillStyle = color; paint.fillText(line, x, y);
     };
@@ -135,7 +137,7 @@
     text(ending, 112, 242, '700 37px "SUIT"', accent);
     paint.save(); paint.translate(gameMatrix ? 660 : 830, 192); paint.rotate(-.1);
     paint.strokeStyle = accent; paint.lineWidth = 3; paint.strokeRect(-126, -30, 252, 64); paint.strokeRect(-121, -25, 242, 54);
-    paint.textAlign = 'center'; text(stamp, 0, 12, called ? '700 26px "SUIT"' : '700 30px "SUIT"', accent); paint.restore();
+    paint.textAlign = 'center'; text(stamp, 0, 12, '700 30px "SUIT"', accent); paint.restore();
     if (gameMatrix) {
       const code = document.createElement('canvas'); drawQr(code, gameMatrix);
       paint.drawImage(code, 840, 115, 128, 128);
@@ -148,6 +150,13 @@
     paint.drawImage(scene, 112, 301, 856, 428);
     paint.fillStyle = tint; paint.fillRect(112, 729, 856, 65);
     text(caption, 136, 772, '500 31px "SUIT"', accent);
+    if (relationship) {
+      const label = `${relationship.icon} ${relationship.label}`;
+      paint.font = '500 24px "SUIT"';
+      const width = paint.measureText(label).width + 24;
+      paint.fillStyle = '#fff0f4'; paint.fillRect(956 - width, 745, width, 37);
+      paint.textAlign = 'right'; text(label, 944, 771, '500 24px "SUIT"', '#a95877'); paint.textAlign = 'left';
+    }
     text(`${result.name}의 월요일`, 112, 855, '700 36px "SUIT"');
     paint.textAlign = 'right'; text(result.mode === 'case' ? '한 장면 플레이' : '하루 정산', 968, 855, '400 28px "SUIT"', muted); paint.textAlign = 'left';
 
@@ -172,7 +181,7 @@
     choices.forEach(([label, value], index) => row(label, value, 112, 1192 + index * 49, 374));
     const activities = ['잠 깨기', '빈자리 사수', '자료 작성', '자료 수정', '칼퇴 작전'];
     result.minis.forEach((passed, index) => row(activities[index], passed === true ? '성공' : passed === false ? '실패' : '—', 578, 1192 + index * 39, 390, passed === true ? '#5d806b' : passed === false ? '#a46762' : muted));
-    text(result.mode === 'case' ? '선택한 장면부터 기록했습니다.' : '월요일 하루, 정산 끝.', 112, 1390, '400 27px "SUIT"', muted);
+    text(rating.verdict, 112, 1390, '400 27px "SUIT"', muted);
     return { canvas, date };
   }
 

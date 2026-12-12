@@ -412,7 +412,8 @@
   if (global) global.BossMinigames = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
-  const VERSION = 9;
+  const VERSION = 10;
+  const PRE_CAPTURE_RESET_VERSION = 9;
   const PRE_RANDOM_ALARM_VERSION = 8;
   const PRE_REACTIVE_ALARM_VERSION = 7;
   const CHANGED_CONTENT_VERSION = 6;
@@ -440,7 +441,7 @@
   const WALK_SPEED = 172;
   const ALARM_DURATION = 7000;
   const ALARM_BEAT_MS = 650;
-  const WAKE_GAIN = 5, WAKE_PENALTY = 20, SNOOZE_PENALTY_MS = 1000;
+  const WAKE_GAIN = 4, WAKE_PENALTY = 20, SNOOZE_PENALTY_MS = 1000;
   const SNOOZE_DURATION = 850;
   const SNOOZE_SPOTS = [[24, 48], [47, 50], [25, 77], [50, 76]];
   const WAKE_LINES = ['눈 좀 떠라…', '조금만 더!', '이제 일어나자.', '거의 다 깼다!'];
@@ -448,7 +449,7 @@
   const BOSS_SPOT_RANGE = 190;
   const BOSS_LOSE_RANGE = 330;   // 이 거리 밖으로 멀어지면 놓치는 중
   const BOSS_LOSE_MS = 1600;     // 놓친 채로 이만큼 지나면 다시 평온
-  const BOSS_CHASE_SPEED = 122;
+  const BOSS_CHASE_SPEED = 128;
   const BOSS_RETURN_SPEED = 140;
   const BOSS_RADIUS = 20;
   const DIRECTIONS = { up: [0, -1], left: [-1, 0], down: [0, 1], right: [1, 0] };
@@ -471,7 +472,7 @@
     ] };
   // 과장: 감시 원은 작지만 훨씬 빠릅니다. 복도(x=600)를 왕복하며 순찰합니다.
   const MGR_SPOT_RANGE = 92, MGR_LOSE_RANGE = 150, MGR_LOSE_MS = 700;
-  const MGR_PATROL_SPEED = 118, MGR_CHASE_SPEED = 168, MGR_RETURN_SPEED = 190;
+  const MGR_PATROL_SPEED = 126, MGR_CHASE_SPEED = 168, MGR_RETURN_SPEED = 190;
   const MGR_LEASH = 150, MGR_RADIUS = 17;
   const MGR_LANE = { x: 600, y0: 40, y1: 380 };
   function managerAt(elapsedMs) {
@@ -689,7 +690,7 @@
           : kind === 'typing' ? '완성한 문장 ' + model.completed + ' / 3'
           : kind === 'revision' ? '수정한 부분 ' + model.completed + ' / ' + model.total
           : kind === 'alarm' ? (success ? '기상 성공' : '다시 잠들었다')
-          : success ? '제시간에 출구에 도착했다' : '결국 붙잡혔다' };
+          : success ? '제시간에 출구에 도착했다' : '6시가 지나 버렸다' };
       render(); publish(); onFeedback(success ? 'success' : 'failure');
       onComplete(success, clone(report));
       return true;
@@ -698,12 +699,15 @@
       model.elapsedMs = Math.min(model.durationMs, model.elapsedMs + ms);
       if (model.elapsedMs >= model.durationMs) finish(false);
     }
-    function collision() {
-      model.collisions += 1; model.player = clone(BOARD.start); model.graceUntilMs = model.elapsedMs + 550;
-      if (model.boss) { model.boss.alert = false; model.boss.lostMs = 0; }
-      if (model.manager) { model.manager.alert = false; model.manager.lostMs = 0; }
+    function collision(caughtBy) {
+      model.collisions += 1; model.player = clone(BOARD.start); model.graceUntilMs = model.elapsedMs + (caughtBy ? 900 : 550);
+      for (const [observer, home] of [[model.boss, bossAt(model.elapsedMs)], [model.manager, managerAt(model.elapsedMs)]]) {
+        if (!observer) continue;
+        observer.alert = false; observer.lostMs = 0;
+        if (caughtBy) { observer.x = home.x; observer.y = home.y; }
+      }
       movement.clear(); onFeedback('wrong');
-      setMessage('쿵! 내 자리로 돌아왔다.');
+      setMessage(caughtBy ? `${caughtBy}한테 들켰다… 일단 자리로 돌아가자.` : '쿵! 내 자리로 돌아왔다.');
     }
     function tick(dtMs) {
       if (!active() || !Number.isFinite(dtMs) || dtMs <= 0) return false;
@@ -866,17 +870,12 @@
       const point = { x: model.player.x + dx * stride, y: model.player.y + dy * stride };
       const boss = model.boss || bossAt(model.elapsedMs);
       if (Math.hypot(point.x - boss.x, point.y - boss.y) < BOARD.radius + BOSS_RADIUS) {
-        // 부장에게 붙잡히면 되돌아가지 않고 그대로 실패입니다.
-        model.collisions += 1; movement.clear();
-        setMessage('잡혔다. 야근 확정.');
-        finish(false);
+        collision('부장');
         return;
       }
       const mgr = model.manager;
       if (mgr && Math.hypot(point.x - mgr.x, point.y - mgr.y) < BOARD.radius + MGR_RADIUS) {
-        model.collisions += 1; movement.clear();
-        setMessage('과장한테 잡혔다…');
-        finish(false);
+        collision('과장');
         return;
       }
       if (blocked(point)) {
@@ -1084,7 +1083,7 @@
         });
       } else {
         root.innerHTML = `
-          <header class="escape-map-sign"><span>사무실 · 복도</span><span class="escape-sight-key"><i aria-hidden="true"></i>색칠된 곳은 시야</span><b class="mini-collision-count"></b></header>
+          <header class="escape-map-sign"><span>사무실 · 복도</span><span class="escape-sight-key"><i aria-hidden="true"></i>색칠된 곳은 시야</span></header>
           <div class="mini-office-board" role="application" aria-label="방향키 또는 WASD로 부장과 가구를 피해 출구로 이동">
             <canvas class="escape-map-art" aria-hidden="true"></canvas>
             <div class="mini-office-start"><span>내 자리</span></div>
@@ -1244,7 +1243,6 @@
           sight.classList.toggle('is-alert', !!observer.alert);
           sight.classList.toggle('is-recovering', model.elapsedMs < model.graceUntilMs);
         }
-        text(query('.mini-collision-count'), '충돌 ' + model.collisions);
       }
       text(query('.mini-live'), model.message || (kind === 'alarm' ? '눈 떠. 출근해야지!' : kind === 'train' ? '저 사람, 내리려나?' : kind === 'typing' ? '세 문장만 보내면 된다.' : kind === 'revision' ? asked ? '물어보길 잘했네. 여기만 고치자.' : '아침에 물어볼걸… 전부 다시 봐야겠네.' : '조용히… 문까지만 가자.'));
     }
@@ -1262,8 +1260,8 @@
       if (destroyed || started) return false;
       try {
         const s = clone(snapshot);
-        if (!s || ![VERSION, PRE_RANDOM_ALARM_VERSION, PRE_REACTIVE_ALARM_VERSION, CHANGED_CONTENT_VERSION, ORIGINAL_VERSION, PRE_KEYBOARD_VERSION].includes(s.version) || s.kind !== kind || s.asked !== asked || !Number.isInteger(s.seed) || s.seed < 0 || s.seed > 4294967295 || !['ready', 'playing'].includes(s.status)) return false;
-        if (kind === 'alarm' && s.version !== VERSION) return false;
+        if (!s || ![VERSION, PRE_CAPTURE_RESET_VERSION, PRE_RANDOM_ALARM_VERSION, PRE_REACTIVE_ALARM_VERSION, CHANGED_CONTENT_VERSION, ORIGINAL_VERSION, PRE_KEYBOARD_VERSION].includes(s.version) || s.kind !== kind || s.asked !== asked || !Number.isInteger(s.seed) || s.seed < 0 || s.seed > 4294967295 || !['ready', 'playing'].includes(s.status)) return false;
+        if (['alarm', 'escape'].includes(kind) && s.version !== VERSION) return false;
         if (s.version === CHANGED_CONTENT_VERSION && ['typing', 'revision'].includes(kind)) return false;
         if (Number.isInteger(options.seed) && s.seed !== (options.seed >>> 0)) return false;
         const base = makeModel(kind, asked, s.seed);
@@ -1283,7 +1281,7 @@
           const slots = value => Array.isArray(value) && new Set(value).size === value.length && value.every(i => Number.isInteger(i) && i >= 0 && i < s.cells.length);
           if (!slots(s.correctedSlots) || !slots(s.wrongSlots) || s.correctedSlots.length !== s.completed || s.correctedSlots.some(i => s.cells[i].expected === s.cells[i].value) || s.wrongSlots.some(i => s.cells[i].expected !== s.cells[i].value)) return false;
         }
-        if (kind === 'escape' && (!s.player || !Number.isFinite(s.player.x) || !Number.isFinite(s.player.y) || blocked(s.player) || !Number.isInteger(s.collisions) || s.collisions < 0 || s.collisions > 10000 || !Number.isFinite(s.graceUntilMs) || s.graceUntilMs < 0 || s.graceUntilMs > s.elapsedMs + 550)) return false;
+        if (kind === 'escape' && (!s.player || !Number.isFinite(s.player.x) || !Number.isFinite(s.player.y) || blocked(s.player) || !Number.isInteger(s.collisions) || s.collisions < 0 || s.collisions > 10000 || !Number.isFinite(s.graceUntilMs) || s.graceUntilMs < 0 || s.graceUntilMs > s.elapsedMs + 900)) return false;
         if (kind === 'escape') {
           const b = s.boss;
           if (!b || !Number.isFinite(b.x) || !Number.isFinite(b.y)) s.boss = { x: bossAt(s.elapsedMs).x, y: bossAt(s.elapsedMs).y, alert: false, lostMs: 0, spotted: 0 };
@@ -1330,7 +1328,7 @@
     train: { title: '빈자리 사수', context: '출근길', controls: '15초', input: '마우스 클릭', guide: '빈자리가 생기면 바로 앉기', note: '잘못 누르면 남은 시간 2초 감소', start: '자리 잡기', timer: '도착까지' },
     typing: { title: '자료 작성', context: '오전 업무', controls: '30초', input: '키보드 입력', guide: '예시 문장 그대로, 세 번 전송하기', note: '다 썼으면 Enter · 띄어쓰기와 마침표도 그대로', start: '작성 시작', timer: '제출까지' },
     revision: { title: '자료 수정', context: '오후 업무', controls: '15초', input: '마우스 클릭', guide: '기준표와 다른 값 찾아 고치기', note: '잘못 누르면 남은 시간 2초 감소', start: '수정 시작', timer: '마감까지' },
-    escape: { title: '칼퇴 작전', context: '퇴근 직전', controls: '20초', input: '방향키 / WASD', guide: '들키지 않고 오른쪽 위 출구까지', note: '가구에 부딪히면 처음부터 · 잡히면 실패', start: '퇴근하기', timer: '6시까지' }
+    escape: { title: '칼퇴 작전', context: '퇴근 직전', controls: '20초', input: '방향키 / WASD', guide: '들키지 않고 오른쪽 위 출구까지', note: '부장·과장에게 닿거나 가구에 부딪히면 내 자리로 돌아갑니다.', start: '퇴근하기', timer: '6시까지' }
   };
   const els = {
     stage: $('stage'), title: $('title-screen'), dialogue: $('dialogue'), receipt: $('receipt-screen'), ending: $('ending-screen'), world: $('world-view'),
@@ -1367,7 +1365,7 @@
     ready = false; $('error-overlay').hidden = false; $('loading-note').hidden = true;
   }
   $('reload-button').addEventListener('click', () => location.reload());
-  if (!window.BossStory || !window.BossMinigames || !window.BossArtwork) { error('게임 파일을 불러오지 못했습니다. 페이지를 새로고침해 주세요.'); return; }
+  if (!window.BossStory || !window.BossMinigames || !window.BossArtwork || !window.BossOutcome) { error('게임 파일을 불러오지 못했습니다. 페이지를 새로고침해 주세요.'); return; }
   game = window.BossStory.createGame(); state = game.getState();
   soundEnabled = read(SOUND_KEY) !== 'off';
   musicEnabled = read(MUSIC_KEY) !== 'off';
@@ -1780,6 +1778,7 @@
       addRow(label, (delta > 0 ? '+' : '') + delta);
     });
     $('receipt-ending').textContent = s.ending.title;
+    $('receipt-relationship').hidden = !window.BossOutcome.relationship(s.flags.helped === true);
     window.EndingCard?.prepare({
       name: playerName || '나', ending: s.ending.id, stress: s.stress, clock: s.clock,
       helped: s.flags.helped === true, late: s.flags.leftOnTime === false,
@@ -1790,18 +1789,9 @@
     $('receipt-title').focus({ preventScroll: true });
     saved = null; remove(SAVE_KEY);
   }
-  const receiptTiers = [
-    { max: 25, id: 'great', stamp: '여유 만점', verdict: '오늘은 좀 살 만했다.' },
-    { max: 45, id: 'good', stamp: '무난한 하루', verdict: '이 정도면 무난했지.' },
-    { max: 65, id: 'mid', stamp: '조금 지침', verdict: '오늘은 일찍 자야겠다.' },
-    { max: 85, id: 'bad', stamp: '인내심 바닥', verdict: '한 번만 더 불렀으면 진짜…' },
-    { max: 100, id: 'edge', stamp: '간신히 퇴근', verdict: '아슬아슬했지만, 오늘은 넘겼다.' }
-  ];
   let receiptRaf = 0;
   function receiptFx(score, endingId) {
-    const tier = endingId === 'burial'
-      ? { id: 'worst', stamp: '상사를 묻었다', verdict: '선을 넘어 버렸다.' }
-      : receiptTiers.find(tier => score < tier.max) || receiptTiers[receiptTiers.length - 1];
+    const tier = window.BossOutcome.rating(score, endingId);
     els.receipt.dataset.tier = tier.id; els.stage.dataset.tier = tier.id;
     $('receipt-stamp').textContent = tier.stamp; $('receipt-verdict').textContent = tier.verdict;
     const stamp = $('receipt-stamp'); stamp.classList.remove('is-stamped'); void stamp.offsetWidth; stamp.classList.add('is-stamped');
@@ -1864,6 +1854,7 @@
     $('ending-title').focus({ preventScroll: true });
   }
   function renderBeer(fresh) {
+    art?.setBeer(beerCount);
     if (fresh) { beerCount = Math.min(beerCount, BEER_CLICKS); }
     const done = beerCount >= BEER_CLICKS;
     $('beer-count').textContent = beerCount + ' / ' + BEER_CLICKS;
@@ -1871,8 +1862,8 @@
     $('beer-ground').disabled = state.paused || done;
     $('beer-hint').textContent = done ? '크으… 다 마셨다.' : beerCount ? '한 모금 더' : '한 모금 마시기';
     $('beer-skip-button').textContent = done ? '잔을 내려놓는다' : '넘기기';
+    $('beer-skip-button').disabled = done && Boolean(art?.isInteracting?.());
     $('beer-tool-label').textContent = done ? '오늘은 이걸로 끝.' : '캐릭터를 클릭하면 맥주를 한 모금 마십니다.';
-    art?.setBeer(beerCount);
   }
   const gulpWords = ['꼴깍!', '꿀꺽', '꼴깍꼴깍', '캬~', '꼴깍!', '꿀꺽꿀꺽', '크으~', '꼴깍!', '쭈욱', '꼴깍꼴깍'];
   function gulpPop(done) {
@@ -1884,13 +1875,14 @@
     layer.append(pop); setTimeout(() => pop.remove(), 1100);
   }
   function renderDig() {
+    art?.setDig(digCount);
     $('dig-count').textContent = digCount + ' / ' + DIG_CLICKS;
     $('dig-meter').value = digCount;
     $('dig-ground').disabled = state.paused || digCount >= DIG_CLICKS;
     $('dig-hint').textContent = digCount >= DIG_CLICKS ? '끝났다.' : '흙을 덮는다';
     $('dig-skip-button').textContent = digCount >= DIG_CLICKS ? '삽을 내려놓는다' : '넘기기';
+    $('dig-skip-button').disabled = digCount >= DIG_CLICKS && Boolean(art?.isInteracting?.());
     $('dig-tool-label').textContent = digCount >= DIG_CLICKS ? '이제 가자.' : '화단을 눌러 흙 덮기';
-    art?.setDig(digCount);
   }
   const stressLevel = v => v >= 81 ? 'edge' : v >= 61 ? 'tired' : 'calm';
   function paintStress(value) {
@@ -2138,6 +2130,7 @@
   els.intro.addEventListener('cancel', event => event.preventDefault());
   $('name-form').addEventListener('submit', event => { event.preventDefault(); chooseName($('name-input').value); });
   els.name.addEventListener('cancel', event => { event.preventDefault(); closeDialog(els.name); });
+  $('name-close').addEventListener('click', () => { closeDialog(els.name); $('start-button').focus(); });
   $('start-button').addEventListener('click', () => { if (canPlay() && state.screen === 'title') saved ? ask(askName) : askName(); });
   $('continue-button').addEventListener('click', () => {
     if (!canPlay() || state.screen !== 'title') return;
@@ -2278,6 +2271,8 @@
       if (state.screen === 'mini' && mini) mini.tick(dt);
       persist(false);
     }
+    if (state.screen === 'beer' && beerCount >= BEER_CLICKS) $('beer-skip-button').disabled = state.paused || Boolean(art?.isInteracting?.());
+    if (state.screen === 'dig' && digCount >= DIG_CLICKS) $('dig-skip-button').disabled = state.paused || Boolean(art?.isInteracting?.());
     requestAnimationFrame(clock);
   }
   game.subscribe(render);

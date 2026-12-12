@@ -1119,11 +1119,12 @@
     poly(ctx,[[231,128],[244,129],[242,150],[231,150],[229,136]],outline);
     poly(ctx,[[233,131],[241,132],[239,147],[233,147],[232,136]],'#8bacd7');
     rect(ctx,233,134,2,12,'#bfd5ee');
-    poly(ctx,[[246,148],[259,148],[260,152],[257,155],[242,155],[242,151]],outline);
-    poly(ctx,[[247,149],[257,149],[257,151],[245,152],[244,153],[242,152]],'#a799b6');
-    poly(ctx,[[231,148],[241,148],[242,153],[238,157],[221,157],[221,153]],outline);
-    poly(ctx,[[231,149],[238,149],[240,152],[236,154],[223,154],[225,152]],'#c0b1ca');
-    rect(ctx,223,155,15,1,'#756783');
+    poly(ctx,[[250,148],[260,148],[262,153],[259,157],[243,157],[243,153]],outline);
+    poly(ctx,[[251,149],[258,149],[259,152],[256,154],[245,154],[246,152]],'#a799b6');
+    rect(ctx,245,155,14,1,'#756783');
+    poly(ctx,[[232,148],[241,148],[243,153],[240,157],[226,157],[226,153]],outline);
+    poly(ctx,[[233,149],[239,149],[240,152],[237,154],[228,154],[229,152]],'#c0b1ca');
+    rect(ctx,228,155,12,1,'#756783');
     poly(ctx,[[252,101],[267,101],[277,108],[272,124],[257,127],[245,122],[245,109]],outline);
     poly(ctx,[[253,104],[266,104],[274,109],[269,121],[258,124],[248,120],[248,110]],'#9fbfe7');
     poly(ctx,[[267,105],[274,110],[269,121],[265,122]],'#7899c9');
@@ -1193,6 +1194,12 @@
 
   function star(ctx,x,y,color) {
     rect(ctx,x-2,y,5,1,color); rect(ctx,x,y-2,1,5,color); rect(ctx,x,y,1,1,'#fff1c8');
+  }
+  function steam(ctx,x,y,t) {
+    for(let i=0;i<3;i++) {
+      const rise=(t*17+i*5)%15;
+      rect(ctx,x+Math.sin(rise*.5+i)*2,y-rise,2,2,'#fff2cd74');
+    }
   }
   function elevatorMotion(ctx,t,data,preview) {
     const waiting=data.stage==='wait-elevator';
@@ -1314,6 +1321,19 @@
     }
     for(let i=0;i<8;i++) rect(ctx,73+i*44+Math.sin(t*.9+i)*7,64+rnd(i+90)*72+Math.sin(t*2+i)*3,1,1,'#fbd992c7');
   }
+  function coffeeFlutter(ctx,t) {
+    light(ctx,194,104,93,62,'#f5d1bc',.12);
+    for(const [index,[x,y]] of [[187,66],[215,76],[251,55]].entries()) {
+      const drift=reducedMotion?0:Math.sin(t*1.4+index*1.8)*3;
+      const glow=reducedMotion?.72:.55+.2*Math.sin(t*2+index);
+      ctx.save(); ctx.globalAlpha=glow;
+      pixels(ctx,x,y+drift,['11.11','11111','.111.','..1..'],{1:'#f6bdc6'},1);
+      ctx.restore();
+    }
+    for(const [x,y] of [[173,58],[228,64],[262,78]]) star(ctx,x,y,'#ffdfad');
+    rect(ctx,153,94,4,2,'#edaab1a6'); rect(ctx,164,94,3,2,'#edaab1a6');
+    rect(ctx,224,82,3,2,'#edaab1a6'); rect(ctx,236,82,3,2,'#edaab1a6');
+  }
   function vision(ctx,name,t,data,preview,dug,progress,beer) {
     const self=(x,y,opts={})=>character(ctx,x,y,'player',opts);
     if(name==='title'){
@@ -1378,6 +1398,7 @@
       const move=leaving?Math.min(1,t*.28):0;
       self((coworker?161:154)+(leaving?215*move:0),(coworker?143:139)-23*move,{distance:move>0&&move<1?215*move:null});
       if(name==='coffee'){ steam(ctx,277,162,t); steam(ctx,307,162,t+.3); }
+      if(name==='coffee'&&data.stage==='after-coffee') coffeeFlutter(ctx,t);
       if(evening) light(ctx,186,105,135,77,'#a995d577',.36);
       if(name==='last') { rect(ctx,364,12,29,5,'#6b8c7a'); rect(ctx,372,13,12,1,'#c5d4ae'); }
     } else if(name==='safe') {
@@ -1427,7 +1448,7 @@
     let info={name:'title',key:'title',screen:'title'}, paused=false, age=0, preview=-1;
     let requestedDigs=0, finishedDigs=0, digAge=0;
     let requestedSips=0, finishedSips=0, sipAge=0;
-    const sipDuration=.78;
+    const sipDuration=reduced?.52:.78, digDuration=reduced?.58:scoopTime;
     let painter;
     let first=true;
     try {
@@ -1457,23 +1478,17 @@
           const dt=!paused ? Math.min(.075,(p.deltaTime||34)/1000):0;
           age+=dt;
           if(info.screen==='dig'&&finishedDigs<requestedDigs) {
-            if(reduced) finishedDigs=requestedDigs;
-            else {
-              digAge+=dt*(requestedDigs-finishedDigs>1?1.65:1);
-              if(digAge>=scoopTime) {
-                finishedDigs++;
-                digAge=finishedDigs<requestedDigs?digAge-scoopTime:0;
-              }
+            digAge+=dt*(requestedDigs-finishedDigs>1?1.65:1);
+            if(digAge>=digDuration) {
+              finishedDigs++;
+              digAge=finishedDigs<requestedDigs?digAge-digDuration:0;
             }
           }
           if(info.screen==='beer'&&finishedSips<requestedSips) {
-            if(reduced) finishedSips=requestedSips;
-            else {
-              sipAge+=dt*(requestedSips-finishedSips>1?1.9:1);
-              if(sipAge>=sipDuration) {
-                finishedSips++;
-                sipAge=finishedSips<requestedSips?sipAge-sipDuration:0;
-              }
+            sipAge+=dt*(requestedSips-finishedSips>1?1.9:1);
+            if(sipAge>=sipDuration) {
+              finishedSips++;
+              sipAge=finishedSips<requestedSips?sipAge-sipDuration:0;
             }
           }
           const t = reduced ? 2 : age;
@@ -1481,9 +1496,9 @@
           ctx.imageSmoothingEnabled=false;
           ctx.drawImage(staticScene(info.name,info.night),0,0);
           const digging=info.screen==='dig';
-          const progress=digging&&!reduced&&finishedDigs<requestedDigs?digAge/scoopTime:-1;
+          const progress=digging&&finishedDigs<requestedDigs?digAge/digDuration:-1;
           const covered=info.digCompleted?burialScoops:finishedDigs;
-          const beer={count:info.beerCompleted?10:finishedSips,progress:info.screen==='beer'&&!reduced&&finishedSips<requestedSips?sipAge/sipDuration:-1};
+          const beer={count:info.beerCompleted?10:finishedSips,progress:info.screen==='beer'&&finishedSips<requestedSips?sipAge/sipDuration:-1};
           vision(ctx,info.name,t,info,preview,covered,progress,beer);
           if(info.stage==='burial-blackout') {
             const dark=reduced?.88:.93*unit((age-.42)/1.32);
@@ -1523,7 +1538,11 @@
         if(info.screen!=='beer'||count<requestedSips) { finishedSips=count; sipAge=0; }
         requestedSips=count; first=true;
       },
-      setPaused(value) { paused=value; first=true; },
+      isInteracting() { return info.screen==='beer'&&finishedSips<requestedSips || info.screen==='dig'&&finishedDigs<requestedDigs; },
+      setPaused(value) {
+        paused=value; first=true;
+        if(!paused&&typeof painter.isLooping==='function'&&!painter.isLooping()) painter.loop();
+      },
       destroy() { painter.remove(); }
     };
   }
