@@ -48,6 +48,7 @@
     ]
   };
   const sceneCache = new Map();
+  const mobileTitleMedia = window.matchMedia('(max-width:1000px) and (hover:none) and (pointer:coarse)');
   const spriteCache = new Map();
   const rnd = n => ((Math.imul(n ^ 9283, 2654435761) >>> 9) % 1009) / 1009;
 
@@ -308,15 +309,21 @@
     }
     rect(ctx,0,y,W,5,'#131c3b56');
   }
-  function skyline(ctx,x,y,w,h,tone) {
+  function skyline(ctx,x,y,w,h,tone,smoothSky=false) {
     const dawn=skyOverride!==null;
     if(dawn) tone=skyOverride;
     const [zenith,middle,horizon,far,near]=windows[tone];
     ctx.save();
     ctx.beginPath(); ctx.rect(x,y,w,h); ctx.clip();
-    rect(ctx,x,y,w,h,zenith);
-    rect(ctx,x,y+h*.23,w,h*.77,middle);
-    rect(ctx,x,y+h*.53,w,h*.47,horizon);
+    if(smoothSky) {
+      const sky=ctx.createLinearGradient(x,y,x,y+h);
+      sky.addColorStop(0,zenith); sky.addColorStop(.45,middle); sky.addColorStop(1,horizon);
+      ctx.fillStyle=sky; ctx.fillRect(x,y,w,h);
+    } else {
+      rect(ctx,x,y,w,h,zenith);
+      rect(ctx,x,y+h*.23,w,h*.77,middle);
+      rect(ctx,x,y+h*.53,w,h*.47,horizon);
+    }
     for(let j=0;!dawn&&j<25;j++){
       const sx=x+Math.floor(rnd(j+49)*w), sy=y+Math.floor(rnd(j+807)*h*.7);
       rect(ctx,sx,sy,2+(j%3)*2,1,j%4?'#c1cce42c':'#e2c6db49');
@@ -779,9 +786,9 @@
     rect(ctx,x+4,y+4,width-8,9,'#3c485f');
     for(let i=0;i<Math.floor(width/12);i++) plant(ctx,x+8+i*12,y+10,.42+(i%3)*.06);
   }
-  function street(ctx,name,night) {
+  function street(ctx,name,night,smoothSky=false) {
     const title=name==='title';
-    skyline(ctx,0,0,W,136,night?3:name==='safe'?2:0);
+    skyline(ctx,0,0,W,136,night?3:name==='safe'?2:0,smoothSky);
     for(const [x,y,w] of [[0,66,64],[76,80,43],[317,58,41],[362,45,62]]) {
       facade(ctx,x,y,w,133,name==='safe'?'#4f546d':'#465879');
     }
@@ -1516,14 +1523,15 @@
     }
   }
   function staticScene(name, night) {
-    const key=name+':'+night;
+    const mobileTitle=name==='title'&&mobileTitleMedia.matches;
+    const key=name+':'+night+(mobileTitle?':mobile':'');
     if(sceneCache.has(key)) return sceneCache.get(key);
     const canvas=document.createElement('canvas');
     canvas.width=W; canvas.height=H;
     const ctx=canvas.getContext('2d');
     const morning=morningProgress[name]!==undefined && !night ? morningProgress[name] : null;
     skyOverride=morning===null?null:4+Math.min(3,Math.floor(morning*3.99));
-    if(name==='title'||name==='receipt') street(ctx,'title',false);
+    if(name==='title'||name==='receipt') street(ctx,'title',false,mobileTitle);
     else if(name==='home') home(ctx);
     else if(name==='beer') tvRoom(ctx);
     else if(name==='elevator') elevator(ctx);
@@ -1573,12 +1581,12 @@
     ctx.restore();
     if(open>0) light(ctx,183,127,53,22,'#b8d9ee95',open/90);
 
-    rect(ctx,252,76,7,7,outline);
-    rect(ctx,253,77,5,5,waiting||Math.sin(t*5)>-.2?panelColor:'#7d8ca5');
-    pixels(ctx,177,15,['.1.','11.','.1.','.1.','111'],{1:'#c5e4dd'},1);
+    rect(ctx,253,77,7,7,outline);
+    rect(ctx,254,78,5,5,waiting||Math.sin(t*5)>-.2?panelColor:'#7d8ca5');
+    pixels(ctx,183,16,['.1.','11.','.1.','.1.','111'],{1:'#c5e4dd'},1);
     if(waiting&&open===0) {
       const dots=1+Math.floor(t*3)%3;
-      for(let i=0;i<dots;i++) rect(ctx,184+i*3,19,1,1,'#a0bdc8');
+      for(let i=0;i<dots;i++) rect(ctx,191+i*3,19,1,1,'#a0bdc8');
     }
     if(preview===1||stairs) {
       rect(ctx,302,29,77,2,'#a0d7ce');

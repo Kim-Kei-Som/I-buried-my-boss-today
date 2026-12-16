@@ -624,6 +624,7 @@
     const onComplete = typeof options.onComplete === 'function' ? options.onComplete : () => {};
     const onProgress = typeof options.onProgress === 'function' ? options.onProgress : () => {};
     const onFeedback = typeof options.onFeedback === 'function' ? options.onFeedback : () => {};
+    const onLayout = typeof options.onLayout === 'function' ? options.onLayout : () => {};
     let model = makeModel(kind, asked, Number.isInteger(options.seed) ? options.seed >>> 0 : Math.floor(Math.random() * 4294967296));
     let root = null, started = false, destroyed = false, completedCallback = false;
     let composing = false, compositionJustEnded = false, compositionTimer = null;
@@ -631,6 +632,7 @@
     const escapeControls = kind === 'escape' ? new AbortController() : null;
     let inputNode = null, lastTypingTarget = -1, lastBeat = -1, snoozeFeedbackTimer = null;
     let seatButtons = [], cellButtons = [];
+    let revisionLayoutMedia = null, updateRevisionColumns = null;
     const active = () => started && !destroyed && model.status === 'playing' && isActive();
     const query = selector => root && root.querySelector(selector);
     function text(node, value) { if (node && node.textContent !== String(value)) node.textContent = String(value); }
@@ -1070,6 +1072,27 @@
           actual.append(actualValue); button.append(label, expected, actual);
           button.addEventListener('click', () => click(i)); columns[i < Math.ceil(model.cells.length / 2) ? 0 : 1].append(button); return button;
         });
+        const revisionGrid = query('.mini-compare-grid');
+        revisionLayoutMedia = doc.defaultView.matchMedia('(max-width:1000px) and (hover:none) and (pointer:coarse) and (orientation:landscape) and (max-height:500px)');
+        updateRevisionColumns = () => {
+          const columnCount = revisionLayoutMedia.matches ? 4 : 2;
+          if (revisionGrid.children.length === columnCount) return;
+          const rowsPerColumn = Math.ceil(cellButtons.length / columnCount);
+          const revisionColumns = doc.createDocumentFragment();
+          revisionSheet.classList.remove('is-correct-flash');
+          cellButtons.forEach(button => button.classList.remove('is-fresh-correction'));
+          for (let column = 0; column < columnCount; column++) {
+            const revisionColumn = doc.createElement('div');
+            revisionColumn.className = 'revision-column';
+            revisionColumn.innerHTML = '<div class="revision-labels"><span>항목</span><span>기준</span><span>내 자료</span></div><div class="revision-rows"></div>';
+            revisionColumn.querySelector('.revision-rows').append(...cellButtons.slice(column * rowsPerColumn, (column + 1) * rowsPerColumn));
+            revisionColumns.append(revisionColumn);
+          }
+          revisionGrid.replaceChildren(revisionColumns);
+          onLayout();
+        };
+        revisionLayoutMedia.addEventListener('change', updateRevisionColumns);
+        updateRevisionColumns();
       } else {
         root.innerHTML = `
           <header class="escape-map-sign"><span>사무실</span><span class="escape-sight-key"><i aria-hidden="true"></i>감시 범위</span></header>
@@ -1299,6 +1322,7 @@
     function destroy() {
       if (destroyed) return;
       clearTimeout(snoozeFeedbackTimer);
+      revisionLayoutMedia?.removeEventListener('change', updateRevisionColumns);
       releaseControls(); escapeControls?.abort(); destroyed = true; started = false;
       if (root) root.remove(); root = null; inputNode = null; seatButtons = []; cellButtons = [];
     }
@@ -1649,7 +1673,7 @@
     destroyMini(); const config = miniOptions(state);
     const runtime = window.BossMinigames.create(Object.assign({}, config, {
       container: $('mini-container'), isActive: () => state.screen === 'mini' && canPlay(),
-      onProgress: miniProgress, onFeedback: (kind, info) => { if (kind === 'penalty') showPenalty(info && info.ms); if (kind === 'ring') ringLevel = (info && info.level) || 0; if (kind === 'wake') wakeLevel = (info && info.level) || 0; sound(kind); },
+      onProgress: miniProgress, onLayout: fitLayout, onFeedback: (kind, info) => { if (kind === 'penalty') showPenalty(info && info.ms); if (kind === 'ring') ringLevel = (info && info.level) || 0; if (kind === 'wake') wakeLevel = (info && info.level) || 0; sound(kind); },
       onComplete: (success, report) => {
         if (report && typeof report === 'object') reports[config.kind] = report;
         if (state.screen === 'mini' && canPlay()) {
