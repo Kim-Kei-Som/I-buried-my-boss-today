@@ -629,7 +629,7 @@
     let composing = false, compositionJustEnded = false, compositionTimer = null;
     const movement = new Map();
     const escapeControls = kind === 'escape' ? new AbortController() : null;
-    let inputNode = null, lastTypingTarget = -1, lastBeat = -1;
+    let inputNode = null, lastTypingTarget = -1, lastBeat = -1, snoozeFeedbackTimer = null;
     let seatButtons = [], cellButtons = [];
     const active = () => started && !destroyed && model.status === 'playing' && isActive();
     const query = selector => root && root.querySelector(selector);
@@ -681,6 +681,15 @@
     }
     function publish() { if (!destroyed) onProgress(progress()); }
     function setMessage(value) { model.message = value; text(query('.mini-live'), value); }
+    function showSnoozeMistake(popup) {
+      const room = query('.alarm-room'), mark = query('.alarm-mistake');
+      if (!room || !mark) return;
+      mark.style.left = popup.x + '%'; mark.style.top = popup.y + '%';
+      room.classList.remove('is-mistake'); void room.offsetWidth;
+      room.classList.add('is-mistake');
+      clearTimeout(snoozeFeedbackTimer);
+      snoozeFeedbackTimer = setTimeout(() => { room.classList.remove('is-mistake'); snoozeFeedbackTimer = null; }, 650);
+    }
     function finish(success) {
       if (model.status !== 'playing' || completedCallback || destroyed) return false;
       model.status = success ? 'won' : 'lost'; releaseControls();
@@ -731,17 +740,18 @@
         if (index < 0 || index > 7) return false;
         const seat = vacantAt();
         if (seat && seat.slot === index) { setMessage('앉았다. 살겠다.'); return finish(true); }
-        model.wrongClicks += 1; onFeedback('penalty', { ms: PENALTY_MS }); setMessage('아직 앉아 있잖아! 남은 시간 2초 감소'); addTime(PENALTY_MS);
+        model.wrongClicks += 1; onFeedback('penalty', { ms: PENALTY_MS }); setMessage('앗, 아직 사람 있잖아!'); addTime(PENALTY_MS);
       } else if (kind === 'alarm') {
         if (index !== 1 && index !== 2) return false;
         const pointer = alarmPointer(point);
         if (index === 1 || hitSnooze(pointer)) {
           const popup = snoozeAt();
           if (!popup) return false;
+          showSnoozeMistake(popup);
           model.dismissedSnoozes.push(popup.index); model.popup = null; model.wrongClicks += 1; model.wake = Math.max(0, model.wake - WAKE_PENALTY);
           model.completed = model.wake;
           onFeedback('penalty', { ms: SNOOZE_PENALTY_MS });
-          setMessage('아, 누르면 안 되는데…'); addTime(SNOOZE_PENALTY_MS);
+          setMessage('아, 잘못 눌렀다!'); addTime(SNOOZE_PENALTY_MS);
         } else {
           const before = wakeStage();
           model.pointer = pointer; model.wakeClicks += 1;
@@ -761,7 +771,7 @@
         } else {
           if (model.wrongSlots.includes(index)) return false;
           model.wrongSlots.push(index); model.wrongClicks += 1; onFeedback('penalty', { ms: PENALTY_MS });
-          setMessage('여긴 맞는데… 남은 시간 2초 감소'); addTime(PENALTY_MS);
+          setMessage('아, 여긴 맞는 거였네.'); addTime(PENALTY_MS);
         }
       } else return false;
       render(); publish(); return true;
@@ -776,7 +786,7 @@
       if (!active() || kind !== 'typing' || composing || compositionJustEnded) return false;
       model.submissions += 1;
       if (model.value.normalize('NFC').trim() !== SENTENCES[model.completed].normalize('NFC')) {
-        model.wrongClicks += 1; onFeedback('wrong'); setMessage('오타가 있다. 띄어쓰기랑 마침표도 확인하자.'); render(); return false;
+        model.wrongClicks += 1; onFeedback('wrong'); setMessage('어디가 틀렸지? 띄어쓰기랑 마침표도 다시 보자.'); render(); return false;
       }
       model.completed += 1; model.value = ''; onFeedback('correct');
       if (model.completed === 3) return finish(true);
@@ -908,7 +918,7 @@
           </div>
           <footer class="mini-feedback">
             <p class="mini-live" role="status" aria-live="polite"></p>
-            <p class="mini-instruction">빈자리를 클릭해 앉기 · 잘못 누르면 남은 시간 2초 감소</p>
+            <p class="mini-instruction">자리 나면 바로 클릭! 사람이 있는 자리를 누르면 2초가 줄어듭니다.</p>
           </footer>`;
         const grid = query('.mini-seat-grid');
         seatButtons = window.BossArtwork.seats.map(({ x, y, w, h }, i) => {
@@ -941,6 +951,7 @@
               <button type="button" class="alarm-snooze" tabindex="-1" aria-label="5분만 더. 누르면 잠 깨기 20퍼센트와 1초를 잃습니다." hidden>5분만 더…</button>
               <span class="wake-words" aria-hidden="true"></span>
             </div>
+            <span class="alarm-mistake" aria-hidden="true"><b>×</b><span>잘못 눌렀다!</span></span>
             <div class="alarm-hud">
               <div class="wake-panel">
                 <div class="wake-meter" role="meter" aria-label="잠 깨기" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><em>잠 깨기</em><span class="wake-track"><i></i></span><b class="wake-percent"></b></div>
@@ -949,7 +960,7 @@
           </div>
           <footer class="mini-feedback">
             <p class="mini-live" role="status" aria-live="polite"></p>
-            <p class="mini-instruction">캐릭터를 눌러 잠 깨우기 · ‘5분만 더’는 피하기</p>
+            <p class="mini-instruction">캐릭터를 계속 클릭하세요. ‘5분만 더’는 누르지 마세요!</p>
           </footer>`;
         const hit = query('.wake-hit'), room = query('.alarm-room'), words = query('.wake-words');
         const WORDS = ['으…', '눈 떠!', '일어나!', '지각이다!', '출근…', '정신 차려!', '으차!'];
@@ -994,7 +1005,7 @@
           </section>
           <footer class="mini-feedback">
             <p class="mini-live" role="status" aria-live="polite"></p>
-            <p class="mini-instruction" id="typing-instructions"><kbd>Enter</kbd> 전송 <span>띄어쓰기·마침표까지 그대로</span></p>
+            <p class="mini-instruction" id="typing-instructions"><kbd>Enter</kbd>로 전송 <span>띄어쓰기와 마침표도 확인하세요.</span></p>
           </footer>`;
         inputNode = query('.mini-typing-input');
         inputNode.addEventListener('compositionstart', () => { if (active()) composing = true; });
@@ -1024,7 +1035,7 @@
         root.innerHTML = `
           <section class="revision-sheet" data-review="${asked ? 'confirmed' : 'unchecked'}" aria-label="자료 수정">
             <header class="revision-sheet-head"><h3>자료 수정</h3><b class="mini-revision-count"></b></header>
-            <p class="revision-branch"><strong>${asked ? '기준 확인 완료' : '기준 미확인'}</strong><span>${asked ? '확인한 기준대로 비교하면 된다.' : '기준표를 보며 다시 비교하자.'}</span></p>
+            <p class="revision-branch"><strong>${asked ? '미리 물어봤다' : '안 물어봤더니…'}</strong><span>${asked ? '여섯 곳만 고치면 된다.' : '아홉 곳이나 고쳐야 하네.'}</span></p>
             <div class="mini-compare-grid">
               <div class="revision-column"><div class="revision-labels"><span>항목</span><span>기준</span><span>내 자료</span></div><div class="revision-rows"></div></div>
               <div class="revision-column"><div class="revision-labels"><span>항목</span><span>기준</span><span>내 자료</span></div><div class="revision-rows"></div></div>
@@ -1032,7 +1043,7 @@
           </section>
           <footer class="mini-feedback">
             <p class="mini-live" role="status" aria-live="polite"></p>
-            <p class="mini-instruction">틀린 줄 클릭 · 잘못 누르면 남은 시간 2초 감소</p>
+            <p class="mini-instruction">틀린 곳만 눌러서 고치세요. 맞는 곳을 누르면 2초가 줄어듭니다.</p>
           </footer>`;
         const columns = root.querySelectorAll('.revision-rows');
         cellButtons = model.cells.map((cell, i) => {
@@ -1048,7 +1059,7 @@
         });
       } else {
         root.innerHTML = `
-          <header class="escape-map-sign"><span>사무실 · 복도</span><span class="escape-sight-key"><i aria-hidden="true"></i>색칠된 곳은 시야</span></header>
+          <header class="escape-map-sign"><span>사무실</span><span class="escape-sight-key"><i aria-hidden="true"></i>감시 범위</span></header>
           <div class="mini-office-board" role="application" aria-label="방향키 또는 WASD로 부장과 가구를 피해 출구로 이동">
             <canvas class="escape-map-art" aria-hidden="true"></canvas>
             <div class="mini-office-start"><span>내 자리</span></div>
@@ -1067,7 +1078,7 @@
           </div>
           <footer class="mini-feedback">
             <p class="mini-live" role="status" aria-live="polite"></p>
-            <p class="mini-instruction">방향키 / WASD 이동 · 들키면 쫓아옵니다 <span class="escape-touch-hint">방향 버튼을 길게 눌러 이동</span></p>
+            <p class="mini-instruction"><kbd>방향키</kbd> 또는 <kbd>WASD</kbd>로 이동 <span class="escape-touch-hint">방향 버튼을 누르고 있으면 움직입니다.</span></p>
           </footer>`;
         const board = query('.mini-office-board');
         window.BossArtwork.paintOfficeMap(query('.escape-map-art'), BOARD);
@@ -1267,6 +1278,7 @@
     }
     function destroy() {
       if (destroyed) return;
+      clearTimeout(snoozeFeedbackTimer);
       releaseControls(); escapeControls?.abort(); destroyed = true; started = false;
       if (root) root.remove(); root = null; inputNode = null; seatButtons = []; cellButtons = [];
     }
@@ -1292,11 +1304,11 @@
   const storyScreens = ['choice', 'result', 'mini-ready', 'mini-result'];
   const kinds = ['alarm', 'train', 'typing', 'revision', 'escape'];
   const miniCopy = {
-    alarm: { title: '잠 깨기', context: '월요일 아침', controls: '7초', input: '마우스 클릭', guide: '캐릭터를 눌러 잠 깨우기', note: '‘5분만 더’가 뜨면 피해 누르세요.', start: '일어나기', timer: '남은 시간' },
-    train: { title: '빈자리 사수', context: '출근길', controls: '15초', input: '마우스 클릭', guide: '빈자리가 생기면 바로 앉기', note: '잘못 누르면 남은 시간 2초 감소', start: '자리 잡기', timer: '도착까지' },
-    typing: { title: '자료 작성', context: '오전 업무', controls: '30초', input: '키보드 입력', guide: '예시 문장 그대로, 세 번 전송하기', note: '다 썼으면 Enter · 띄어쓰기와 마침표도 그대로', start: '작성 시작', timer: '제출까지' },
-    revision: { title: '자료 수정', context: '오후 업무', controls: '15초', input: '마우스 클릭', guide: '기준표와 다른 값 찾아 고치기', note: '잘못 누르면 남은 시간 2초 감소', start: '수정 시작', timer: '마감까지' },
-    escape: { title: '칼퇴 작전', context: '퇴근 직전', controls: '20초', input: '방향키 / WASD', guide: '6시가 되기 전에 오른쪽 위 출구로', note: '부장·과장에게 닿거나 가구에 부딪히면 내 자리로 돌아갑니다.', start: '퇴근하기', timer: '6시까지' }
+    alarm: { title: '잠 깨기', context: '월요일 아침', controls: '7초', input: '마우스 클릭', guide: '이대로 자면 지각이다. 얼른 일어나자!', note: '캐릭터를 계속 클릭하세요. ‘5분만 더’는 누르지 마세요.', start: '일어나기', timer: '남은 시간' },
+    train: { title: '빈자리 사수', context: '출근길', controls: '15초', input: '마우스 클릭', guide: '회사까지는 앉아서 가자.', note: '빈자리가 나면 클릭하세요. 사람이 있는 자리를 누르면 2초가 줄어듭니다.', start: '자리 잡기', timer: '도착까지' },
+    typing: { title: '자료 작성', context: '오전 업무', controls: '30초', input: '키보드 입력', guide: '예시대로 써서 부장님께 보내자.', note: '세 문장을 입력하고 Enter로 전송하세요. 띄어쓰기와 마침표도 맞춰 주세요.', start: '작성 시작', timer: '제출까지' },
+    revision: { title: '자료 수정', context: '오후 업무', controls: '15초', input: '마우스 클릭', guide: '기준표랑 다른 곳만 고쳐서 보내자.', note: '맞는 곳을 누르면 2초가 줄어듭니다.', start: '수정 시작', timer: '마감까지' },
+    escape: { title: '칼퇴 작전', context: '퇴근 직전', controls: '20초', input: '방향키 또는 WASD', guide: '6시 전에 저 문만 나가면 된다.', note: '상사 눈에 띄면 쫓아옵니다. 잡히거나 가구에 부딪히면 내 자리로 돌아갑니다.', start: '퇴근하기', timer: '6시까지' }
   };
   const els = {
     stage: $('stage'), title: $('title-screen'), dialogue: $('dialogue'), receipt: $('receipt-screen'), ending: $('ending-screen'), world: $('world-view'),
@@ -1991,7 +2003,7 @@
         $('mini-guide-controls').textContent = c.controls;
         $('mini-guide-input').textContent = c.input;
         $('mini-guide-goal').textContent = c.guide;
-        $('mini-guide-warning').textContent = isRevision ? `${state.mini.total}곳 수정 · ${c.note}` : c.note;
+        $('mini-guide-warning').textContent = c.note;
         $('mini-ready-note').hidden = !isRevision;
         $('mini-ready-note').textContent = isRevision
           ? (state.mini.asked ? '아침에 물어보길 잘했다. 여섯 곳만 고치자.' : '안 물어봤더니… 아홉 곳이나 고쳐야 하네.') : '';
