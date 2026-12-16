@@ -188,7 +188,7 @@
         if (storyState.stage === 'home') enterChoice('elevator');
         else if (storyState.stage === 'wait-elevator') {
           moved('result', 'after-elevator',
-            frame('taxi', '나', '택시비까지 썼는데… 결국 지각이네.', { sfx: 'door', tone: 'tense' }),
+            frame('taxi', '나', '택시비까지 나갔는데… 결국 지각이네.', { sfx: 'door', tone: 'tense' }),
             '09:16', '출근길', '회사로 들어간다');
         } else if (storyState.stage === 'after-elevator') {
           if (storyState.flags.route === 'taxi') enterChoice('question'); else enterMini('train');
@@ -522,8 +522,8 @@
       model.correctedSlots = []; model.wrongSlots = [];
     } else {
       model.player = clone(BOARD.start); model.collisions = 0; model.graceUntilMs = 0;
-      model.boss = { x: bossAt(0).x, y: bossAt(0).y, alert: false, lostMs: 0, spotted: 0 };
-      model.manager = { x: managerAt(0).x, y: managerAt(0).y, alert: false, lostMs: 0, spotted: 0 };
+      model.boss = { x: bossAt(0).x, y: bossAt(0).y, alert: false, returning: false, lostMs: 0, spotted: 0 };
+      model.manager = { x: managerAt(0).x, y: managerAt(0).y, alert: false, returning: false, lostMs: 0, spotted: 0 };
     }
     return model;
   }
@@ -732,10 +732,9 @@
     }
     function collision(caughtBy) {
       model.collisions += 1; model.player = clone(BOARD.start); model.graceUntilMs = model.elapsedMs + (caughtBy ? 900 : 550);
-      for (const [observer, home] of [[model.boss, bossAt(model.elapsedMs)], [model.manager, managerAt(model.elapsedMs)]]) {
+      for (const observer of [model.boss, model.manager]) {
         if (!observer) continue;
-        observer.alert = false; observer.lostMs = 0;
-        if (caughtBy) { observer.x = home.x; observer.y = home.y; }
+        observer.alert = false; observer.returning = true; observer.lostMs = 0;
       }
       movement.clear(); onFeedback('wrong');
       setMessage(caughtBy ? `${caughtBy}한테 들켰다… 일단 자리로 돌아가자.` : '쿵! 내 자리로 돌아왔다.');
@@ -841,7 +840,7 @@
       const toPlayer = Math.hypot(player.x - boss.x, player.y - boss.y);
       if (!boss.alert) {
         // 자리로 돌려보낸 직후(grace)에는 바로 다시 보지 않습니다.
-        if (model.elapsedMs >= model.graceUntilMs && inSight(boss, player, BOSS_SPOT_RANGE)) {
+        if (!boss.returning && model.elapsedMs >= model.graceUntilMs && inSight(boss, player, BOSS_SPOT_RANGE)) {
           boss.alert = true; boss.lostMs = 0; boss.spotted = (boss.spotted || 0) + 1;
           onFeedback('alert'); setMessage('들켰다! 부장이 온다!');
         }
@@ -849,17 +848,18 @@
         boss.lostMs = toPlayer > BOSS_LOSE_RANGE ? boss.lostMs + dt : 0;
         if (boss.lostMs >= BOSS_LOSE_MS) { boss.alert = false; boss.lostMs = 0; setMessage('휴, 따돌렸다.'); }
       }
-      const target = boss.alert ? chaseWaypoint(boss, player) : home;
+      const target = chaseWaypoint(boss, boss.alert ? player : home);
       const speed = boss.alert ? BOSS_CHASE_SPEED : BOSS_RETURN_SPEED;
       const dx = target.x - boss.x, dy = target.y - boss.y, gap = Math.hypot(dx, dy);
-      if (!boss.alert && gap <= speed * dt / 1000 + .5) { boss.x = home.x; boss.y = home.y; return; }
+      if (!boss.alert && Math.hypot(home.x - boss.x, home.y - boss.y) <= speed * dt / 1000 + .5) {
+        boss.x = home.x; boss.y = home.y; boss.returning = false; return;
+      }
       if (gap < .01) return;
       const step = Math.min(gap, speed * dt / 1000);
       const nx = boss.x + dx / gap * step, ny = boss.y + dy / gap * step;
       if (!bossBlocked({ x: nx, y: ny })) { boss.x = nx; boss.y = ny; }
       else if (!bossBlocked({ x: nx, y: boss.y })) boss.x = nx;
       else if (!bossBlocked({ x: boss.x, y: ny })) boss.y = ny;
-      else if (!boss.alert) { boss.x = home.x; boss.y = home.y; }
     }
     function stepManager(dt) {
       const m = model.manager, player = model.player;
@@ -867,7 +867,7 @@
       const home = managerAt(model.elapsedMs);
       const toPlayer = Math.hypot(player.x - m.x, player.y - m.y);
       if (!m.alert) {
-        if (model.elapsedMs >= model.graceUntilMs && inSight(m, player, MGR_SPOT_RANGE)) {
+        if (!m.returning && model.elapsedMs >= model.graceUntilMs && inSight(m, player, MGR_SPOT_RANGE)) {
           m.alert = true; m.lostMs = 0; m.spotted = (m.spotted || 0) + 1;
           onFeedback('alert'); setMessage('과장한테 들켰다!');
         }
@@ -875,10 +875,12 @@
         m.lostMs = toPlayer > MGR_LOSE_RANGE ? m.lostMs + dt : 0;
         if (m.lostMs >= MGR_LOSE_MS) { m.alert = false; m.lostMs = 0; setMessage('과장도 돌아갔다.'); }
       }
-      const target = m.alert ? chaseWaypoint(m, player) : home;
+      const target = chaseWaypoint(m, m.alert ? player : home);
       const speed = m.alert ? MGR_CHASE_SPEED : MGR_RETURN_SPEED;
       const dx = target.x - m.x, dy = target.y - m.y, gap = Math.hypot(dx, dy);
-      if (!m.alert && gap <= speed * dt / 1000 + .5) { m.x = home.x; m.y = home.y; return; }
+      if (!m.alert && Math.hypot(home.x - m.x, home.y - m.y) <= speed * dt / 1000 + .5) {
+        m.x = home.x; m.y = home.y; m.returning = false; return;
+      }
       if (gap < .01) return;
       const step = Math.min(gap, speed * dt / 1000);
       let nx = m.x + dx / gap * step, ny = m.y + dy / gap * step;
@@ -889,7 +891,6 @@
       if (!bossBlocked({ x: nx, y: ny })) { m.x = nx; m.y = ny; }
       else if (!bossBlocked({ x: nx, y: m.y })) m.x = nx;
       else if (!bossBlocked({ x: m.x, y: ny })) m.y = ny;
-      else if (!m.alert) { m.x = home.x; m.y = home.y; }
     }
     function stepEscape(dt) {
       if (model.elapsedMs < model.graceUntilMs) return;
@@ -1320,14 +1321,14 @@
         if (kind === 'escape' && (!s.player || !Number.isFinite(s.player.x) || !Number.isFinite(s.player.y) || blocked(s.player) || !Number.isInteger(s.collisions) || s.collisions < 0 || s.collisions > 10000 || !Number.isFinite(s.graceUntilMs) || s.graceUntilMs < 0 || s.graceUntilMs > s.elapsedMs + 900)) return false;
         if (kind === 'escape') {
           const b = s.boss;
-          if (!b || !Number.isFinite(b.x) || !Number.isFinite(b.y)) s.boss = { x: bossAt(s.elapsedMs).x, y: bossAt(s.elapsedMs).y, alert: false, lostMs: 0, spotted: 0 };
+          if (!b || !Number.isFinite(b.x) || !Number.isFinite(b.y)) s.boss = { x: bossAt(s.elapsedMs).x, y: bossAt(s.elapsedMs).y, alert: false, returning: false, lostMs: 0, spotted: 0 };
           else {
             const position = bossBlocked(b) ? bossAt(s.elapsedMs) : b;
-            s.boss = { x: position.x, y: position.y, alert: !!b.alert, lostMs: Number.isFinite(b.lostMs) ? b.lostMs : 0, spotted: Number.isInteger(b.spotted) ? b.spotted : 0 };
+            s.boss = { x: position.x, y: position.y, alert: !!b.alert, returning: !!b.returning, lostMs: Number.isFinite(b.lostMs) ? b.lostMs : 0, spotted: Number.isInteger(b.spotted) ? b.spotted : 0 };
           }
           const g = s.manager;
-          if (!g || !Number.isFinite(g.x) || !Number.isFinite(g.y)) s.manager = { x: managerAt(s.elapsedMs).x, y: managerAt(s.elapsedMs).y, alert: false, lostMs: 0, spotted: 0 };
-          else s.manager = { x: g.x, y: g.y, alert: !!g.alert, lostMs: Number.isFinite(g.lostMs) ? g.lostMs : 0, spotted: Number.isInteger(g.spotted) ? g.spotted : 0 };
+          if (!g || !Number.isFinite(g.x) || !Number.isFinite(g.y)) s.manager = { x: managerAt(s.elapsedMs).x, y: managerAt(s.elapsedMs).y, alert: false, returning: false, lostMs: 0, spotted: 0 };
+          else s.manager = { x: g.x, y: g.y, alert: !!g.alert, returning: !!g.returning, lostMs: Number.isFinite(g.lostMs) ? g.lostMs : 0, spotted: Number.isInteger(g.spotted) ? g.spotted : 0 };
         }
         s.version = VERSION;
         model = s; completedCallback = false; releaseControls(); return true;
