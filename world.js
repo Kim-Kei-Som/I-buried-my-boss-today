@@ -48,6 +48,7 @@
     ]
   };
   const sceneCache = new Map();
+  let trainWindowCanvas=null;
   const spriteCache = new Map();
   const rnd = n => ((Math.imul(n ^ 9283, 2654435761) >>> 9) % 1009) / 1009;
 
@@ -310,9 +311,9 @@
     }
     rect(ctx,left,y,right-left,5,'#131c3b56');
   }
-  function skyline(ctx,x,y,w,h,tone,view=null) {
-    const dawn=skyOverride!==null;
-    if(dawn) tone=skyOverride;
+  function skyline(ctx,x,y,w,h,tone,view=null,travel=0) {
+    if(skyOverride!==null) tone=skyOverride;
+    const dawn=tone>=4;
     const [zenith,middle,horizon,far,near]=windows[tone];
     ctx.save();
     const left=view?Math.floor(view.x)-1:x, top=view?Math.min(y,Math.floor(view.y))-1:y;
@@ -350,11 +351,12 @@
     }
     for(let row=0;row<2;row++) {
       const count=row?Math.max(6,Math.floor(w/22)):Math.max(8,Math.floor(w/16));
-      const first=view?Math.floor((left-x)/(w/count))-1:0;
-      const last=view?Math.ceil((right-x)/(w/count))+1:count;
+      const shift=travel*(row?.7:.35);
+      const first=view||travel?Math.floor((left-x+shift)/(w/count))-1:0;
+      const last=view||travel?Math.ceil((right-x+shift)/(w/count))+1:count;
       for(let i=first;i<last;i++) {
         const grain=i+row*127;
-        const xx=Math.round(x+i*w/count);
+        const xx=Math.round(x+i*w/count-shift);
         const ww=Math.round(w/count)+1;
         const hh=Math.round(h*((row?.18:.27)+rnd(grain+13)*(row?.23:.25)));
         const yy=y+h-hh-(row?0:h*.08);
@@ -641,11 +643,6 @@
     for(const x of windowLefts) ctx.rect(x+4,30,60,44);
     ctx.clip(); skyline(ctx,17,30,303,44,0); ctx.restore();
     for(const x of windowLefts) rect(ctx,x+35,30,2,44,'#7990a8');
-    rect(ctx,view.x,13,view.width,3,'#bfcbda'); rect(ctx,view.x,16,view.width,2,'#47607b');
-    for(let x=25+Math.floor((view.x-25)/35)*35;x<view.x+view.width-10;x+=35){
-      rect(ctx,x,16,2,9,'#647992');
-      pixels(ctx,x-4,24,['.ooooo.','ol...lo','ol...lo','.olllo.'],{o:'#3f5874',l:'#b9d3d7'},1.5);
-    }
     drawBench(ctx,storyBench);
     bevel(ctx,346,25,58,96,'#7d8fa7','#aab8cb');
     rect(ctx,352,32,45,53,'#455678'); rect(ctx,354,34,41,20,'#596e92');
@@ -658,6 +655,11 @@
       rect(ctx,x-2,154,8,2,'#314663');
     }
     for(let x=28+Math.floor((view.x-28)/27)*27;x<view.x+view.width-26;x+=27) rect(ctx,x,175,10,2,'#8699b4aa');
+    rect(ctx,view.x,13,view.width,3,'#bfcbda'); rect(ctx,view.x,16,view.width,2,'#47607b');
+    for(let x=25+Math.floor((view.x-25)/35)*35;x<view.x+view.width-10;x+=35){
+      rect(ctx,x,16,2,9,'#647992');
+      pixels(ctx,x-4,24,['.ooooo.','ol...lo','ol...lo','.olllo.'],{o:'#3f5874',l:'#b9d3d7'},1.5);
+    }
   }
   function desk(ctx,x,y,w,screen=false) {
     shadow(ctx,x+w/2,y+29,w+8);
@@ -1714,7 +1716,13 @@
 
     rect(ctx,253,77,7,7,outline);
     rect(ctx,254,78,5,5,waiting||Math.sin(t*5)>-.2?panelColor:'#7d8ca5');
-    pixels(ctx,183,16,['.1.','11.','.1.','.1.','111'],{1:'#c5e4dd'},1);
+    const floor=waiting?(reducedMotion?3:Math.min(3,1+Math.floor(t/.9))):1;
+    const floorDigits=[
+      ['.1.','11.','.1.','.1.','111'],
+      ['111','..1','111','1..','111'],
+      ['111','..1','.11','..1','111']
+    ];
+    pixels(ctx,183,16,floorDigits[floor-1],{1:'#c5e4dd'},1);
     if(preview===1||stairs) {
       rect(ctx,302,29,77,2,'#a0d7ce');
       light(ctx,341,113,43,24,'#9cd4da99',.44);
@@ -1871,15 +1879,26 @@
       self(209,153);
       car(ctx,180+Math.max(0,62-t*46),173,'#838caa',true);
     } else if(name==='train'){
-      ctx.save(); ctx.beginPath();
-      for(const x of [17,98,179,260]) ctx.rect(x,31,57,42);
-      ctx.clip();
+      if(!trainWindowCanvas) {
+        trainWindowCanvas=document.createElement('canvas');
+        trainWindowCanvas.width=303; trainWindowCanvas.height=44;
+      }
+      const outside=trainWindowCanvas.getContext('2d');
+      outside.clearRect(0,0,303,44);
+      outside.save(); outside.translate(-17,-30); outside.beginPath();
+      for(const x of [17,98,179,260]) {
+        outside.rect(x,30,31,44); outside.rect(x+33,30,27,44);
+      }
+      outside.clip();
+      skyline(outside,17,30,303,44,5,null,t*26);
+      morningGrade(outside,morningProgress.train,false,{x:17,y:30,width:303,height:44});
       for(let building=0;building<22;building++) {
         const x=((building*17-t*26)%340+340)%340-12;
-        rect(ctx,x,41+(building%3)*6,10,33,'#43577b88');
-        rect(ctx,x+3,50+(building%3)*6,3,2,'#c1abc5a6');
+        rect(outside,x,41+(building%3)*6,10,33,'#43577b88');
+        rect(outside,x+3,50+(building%3)*6,3,2,'#c1abc5a6');
       }
-      ctx.restore();
+      outside.restore();
+      ctx.drawImage(trainWindowCanvas,17,30);
       const lastSeat=storyBench.seats.length-1;
       for(const [i,seat] of storyBench.seats.entries()){
         const rider=data.trainWon&&i===lastSeat?'player':storyRiders[i];
