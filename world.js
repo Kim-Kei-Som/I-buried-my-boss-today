@@ -50,6 +50,8 @@
   const sceneCache = new Map();
   let trainWindowCanvas=null;
   const spriteCache = new Map();
+  let actorPixels=null;
+  const shovelSprites=[];
   const rnd = n => ((Math.imul(n ^ 9283, 2654435761) >>> 9) % 1009) / 1009;
 
   function rect(ctx, x, y, w, h, color) {
@@ -141,12 +143,33 @@
     drawActorCell(ctx,pose,23,actorHeight-23,left,foot-height+split,width,height-split);
     drawActorCell(ctx,20,0,23,left,foot-height,width,split);
   }
+  function actorRaster(sx,sy,sourceWidth,sourceHeight,width,height) {
+    if(!actorPixels) {
+      const atlas=document.createElement('canvas');
+      atlas.width=actorSheet.naturalWidth; atlas.height=actorSheet.naturalHeight;
+      const original=atlas.getContext('2d');
+      original.drawImage(actorSheet,0,0);
+      actorPixels=original.getImageData(0,0,atlas.width,atlas.height);
+    }
+    const canvas=document.createElement('canvas'); canvas.width=width; canvas.height=height;
+    const art=canvas.getContext('2d'), raster=art.createImageData(width,height);
+    for(let row=0;row<height;row++) for(let column=0;column<width;column++) {
+      const sourceX=sx+Math.floor((column+.5)*sourceWidth/width);
+      const sourceY=sy+Math.floor((row+.5)*sourceHeight/height);
+      const source=(sourceY*actorPixels.width+sourceX)*4, target=(row*width+column)*4;
+      raster.data.set(actorPixels.data.subarray(source,source+4),target);
+    }
+    art.putImageData(raster,0,0);
+    return canvas;
+  }
   function shovelPlayer(ctx,pose,x,y) {
     const size=1.49;
     const left=snap(x-17*size), top=snap(y-actorHeight*size);
+    const width=snap(64*size), height=snap(actorHeight*size);
+    if(!shovelSprites[pose]) shovelSprites[pose]=actorRaster(pose*64*textureDensity,actorHeight*3*textureDensity,
+      64*textureDensity,actorHeight*textureDensity,width*renderDensity,height*renderDensity);
     shadow(ctx,x,y,20);
-    ctx.drawImage(actorSheet,pose*64*textureDensity,actorHeight*3*textureDensity,
-      64*textureDensity,actorHeight*textureDensity,left,top,snap(64*size),snap(actorHeight*size));
+    ctx.drawImage(shovelSprites[pose],left,top,width,height);
   }
   // 화난 부장: 원본 스프라이트 위에 붉은 얼굴, 치켜 올린 눈썹, 벌어진 입, 이마 핏줄을 덧그립니다.
   // 한 칸이 3×3 텍스처 픽셀이므로, 아래 좌표도 3의 배수에 맞춰 두었습니다.
@@ -1606,26 +1629,29 @@
     const {x,y,scale}=couchBlanket;
     if(!couchBlanketSprite) {
       const sprite=document.createElement('canvas');
-      sprite.width=couchBlanketMap[0].length;
-      sprite.height=couchBlanketMap.length;
+      const density=scale*renderDensity;
+      sprite.width=couchBlanketMap[0].length*density;
+      sprite.height=couchBlanketMap.length*density;
       const art=sprite.getContext('2d');
       art.imageSmoothingEnabled=false;
-      pixels(art,0,0,couchBlanketMap,couchBlanketColors,1);
+      pixels(art,0,0,couchBlanketMap,couchBlanketColors,density);
 
       art.beginPath();
       couchBlanketMap.forEach((row,index)=>{
         const first=row.indexOf('f');
-        if(first>=0) art.rect(first,index,row.lastIndexOf('f')-first+1,1);
+        if(first>=0) art.rect(first*density,index*density,(row.lastIndexOf('f')-first+1)*density,density);
       });
       art.clip();
-      drawActorCell(art,actorSlots.player,5,16,(blanketFace.x-x)/scale-actorWidth/2,
-        (blanketFace.top-y)/scale,actorWidth,16);
+      const face=actorRaster(0,5*textureDensity,actorWidth*textureDensity,16*textureDensity,
+        actorWidth,16);
+      art.drawImage(face,((blanketFace.x-x)/scale-actorWidth/2)*density,
+        (blanketFace.top-y)/scale*density,actorWidth*density,16*density);
       couchBlanketSprite=sprite;
     }
     shadow(ctx,247,169,68);
     ctx.save();
     ctx.imageSmoothingEnabled=false;
-    ctx.drawImage(couchBlanketSprite,x,y,couchBlanketSprite.width*scale,couchBlanketSprite.height*scale);
+    ctx.drawImage(couchBlanketSprite,x,y,couchBlanketMap[0].length*scale,couchBlanketMap.length*scale);
     ctx.restore();
   }
   const blanketGrip=['.ooo.','occso','occso','.sso.','.oo..'];
@@ -1948,11 +1974,16 @@
   }
   function endingScene(ending, options={}) {
     const canvas=document.createElement('canvas');
-    canvas.width=W; canvas.height=H;
+    const scale=options.scale??1;
+    canvas.width=options.width??W; canvas.height=options.height??H;
+    const view={x:(W-canvas.width/scale)/2,y:(H-canvas.height/scale)/2,
+      width:canvas.width/scale,height:canvas.height/scale};
     const ctx=canvas.getContext('2d');
     ctx.imageSmoothingEnabled=false;
+    ctx.scale(scale,scale);
     const burial=ending==='burial';
-    ctx.drawImage(staticScene(burial?'burial':'beer',Boolean(options.night)),0,0);
+    ctx.drawImage(staticScene(burial?'burial':'beer',Boolean(options.night),view),0,0);
+    ctx.translate(-view.x,-view.y);
     if(burial) paintBurial(ctx,2,burialScoops,-1);
     else vision(ctx,'beer',2,{screen:'ending',called:ending==='jisoo'},-1,0,-1,{count:beerSips,progress:-1});
     return canvas;

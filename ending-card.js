@@ -146,8 +146,9 @@
     rule(273);
 
     const sceneKind = buried ? 'burial' : called ? 'jisoo' : 'safe';
-    const scene = window.BossArtwork.endingScene(sceneKind, { stress: result.stress, late: result.late });
-    paint.drawImage(scene, 112, 301, 856, 428);
+    const scene = window.BossArtwork.endingScene(sceneKind, { stress: result.stress, late: result.late, night: result.late,
+      width: 856, height: 428, scale: 2 });
+    paint.drawImage(scene, 112, 301);
     paint.fillStyle = tint; paint.fillRect(112, 729, 856, 65);
     text(caption, 136, 772, '500 31px "SUIT"', accent);
     if (relationship) {
