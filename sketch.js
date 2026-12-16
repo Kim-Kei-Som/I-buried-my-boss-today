@@ -79,7 +79,7 @@
     };
     const workedLate = storyState.flags.leftOnTime === false;
     const helpedJisoo = storyState.flags.helped === true;
-    let endingText = workedLate ? '결국 야근했네.\n그래도 오늘 일은 끝났다.' : '밖이 아직 밝다.\n얼마 만의 칼퇴냐.';
+    let endingText = workedLate ? '이제야 집이네.\n씻고 좀 쉬자.' : '집이다… 아직 밖이 밝네.\n얼마 만의 칼퇴냐.';
     if (storyState.beerCompleted) endingText = helpedJisoo ? '잔을 내려놓는데 전화가 울렸다.\n지수다.' : '씻고 맥주 한 캔.\n오늘도 끝.';
     return {
       id: 'safe', title: workedLate ? '퇴근 완료' : '무사 퇴근',
@@ -149,7 +149,7 @@
     function enterChoice(id) {
       storyState.mini = null; storyState.act = id === 'elevator' ? 1 : id === 'question' ? 2 : 3;
       moved('choice', id, null,
-        id === 'elevator' ? '08:10' : id === 'question' ? (storyState.flags.route === 'taxi' ? '09:20' : '09:05') : '11:20',
+        id === 'elevator' ? '08:10' : id === 'question' ? (storyState.flags.route === 'taxi' ? '09:20' : '09:05') : '14:00',
         id === 'elevator' ? '출근길' : id === 'question' ? '첫 업무' : '동료의 부탁');
     }
     function enterMini(kind) {
@@ -171,7 +171,7 @@
           : '기준이 다른데 왜 안 물어봤어요?\n아홉 군데 고쳐서 다시 보내 주세요.', { sfx: 'message', tone: 'tense' }),
         escape: frame('last', '나', '6시까지 20초.\n오늘은 무조건 칼퇴한다.', { sfx: 'door', tone: 'tense' })
       };
-      const clocks = { alarm: '07:30', train: '08:18', typing: '09:30', revision: '16:50', escape: '17:59:40' };
+      const clocks = { alarm: '07:30', train: '08:23', typing: '09:30', revision: '16:50', escape: '17:59:40' };
       const chapters = { alarm: '아침 알람', train: '출근길 지하철', typing: '첫 자료 작성', revision: '수정 요청', escape: '칼퇴 작전' };
       moved('mini-ready', 'ready-' + kind, frames[kind], clocks[kind], chapters[kind]);
     }
@@ -250,7 +250,7 @@
       } else {
         moved('result', 'after-help', index === 0
           ? frame('coworker', '지수', '아, 여기 빠졌구나.\n덕분에 살았다. 고마워!', { sfx: 'paper' })
-          : frame('coworker', '지수', '응, 알겠어.\n내가 좀 더 볼게.', { sfx: 'paper' }), '11:25', '동료의 부탁');
+          : frame('coworker', '지수', '응, 알겠어.\n내가 좀 더 볼게.', { sfx: 'paper' }), '14:05', '동료의 부탁');
       }
       return accepted(['choose', index]);
     }
