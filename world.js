@@ -1247,7 +1247,6 @@
       pixels(g,x,y,['..111...','.12221..','1222221.','1223321.','1223321.','.111111.','..4444..'],
         {'1':'#343751','2':'#b3a2cb','3':'#73638d','4':'#26304d'},2);
     }
-    alarmClock(g);
     plant(g,726,402,2.9);
     alarmBedroom=canvas;
     return canvas;
@@ -1323,6 +1322,13 @@
     ctx.save(); ctx.setTransform(.5,0,0,.5,0,0);
     ctx.imageSmoothingEnabled=false;
     ctx.clearRect(0,0,800,440); ctx.drawImage(alarmRoom(),0,0,800,440);
+    ctx.save();
+    if(ringing&&!reducedMotion) {
+      const tilt=Math.sin(elapsedMs*Math.PI/90)*(3+8*unit(elapsedMs/7000))*Math.PI/180;
+      ctx.translate(623,240); ctx.rotate(tilt); ctx.translate(-623,-240);
+    }
+    alarmClock(ctx);
+    ctx.restore();
     const angle=(-90+90*progress)*Math.PI/180;
     ctx.save(); ctx.translate(282,288); ctx.rotate(angle);
     // Match the seated pajama figure's broad, short torso and native head scale.
@@ -1351,15 +1357,6 @@
       pixels(ctx,247,188+drift,['11111','...1.','..1..','.1...','11111'],{'1':'#b9cae6'},1.5);
       ctx.globalAlpha=1;
     }
-    if(ringing&&!reducedMotion) {
-      const pulse=(elapsedMs%1140)/1140;
-      ctx.globalAlpha=.56*(1-pulse);
-      for(const [x,direction] of [[585,-1],[658,1]]) {
-        rect(ctx,x+direction*pulse*7,179,8,2,'#f1d0ea');
-        rect(ctx,x+direction*(4+pulse*7),185,6,2,'#e7c1e0');
-      }
-      ctx.globalAlpha=1;
-    }
     rect(ctx,0,0,800,440,`rgba(51,57,90,${.1*(1-progress)})`);
     ctx.restore();
     const display=canvas.getContext('2d');
@@ -1369,19 +1366,20 @@
   }
   function paintBeerTelevision(ctx,time) {
     const {x,y,width,height}=beerTv;
-    ctx.save(); ctx.translate(x,y);
-    ctx.beginPath(); ctx.rect(0,0,width,height); ctx.clip();
-    rect(ctx,0,0,width,height,'#405775');
-    rect(ctx,0,0,width,13,'#354a69');
-    rect(ctx,0,17,width,11,'#63748c');
-    rect(ctx,53,9,4,4,'#c9c3ca'); rect(ctx,53,13,4,1,'#a9b1c4');
-    poly(ctx,[[0,28],[11,20],[16,23],[30,15],[41,26],[55,20],[71,26],[78,22],[78,38],[0,38]],'#344a62');
-    rect(ctx,0,32,width,11,'#4c647e'); rect(ctx,0,36,width,7,'#425873');
-    for(const [offset,depth,w] of [[6,34,11],[37,39,15],[61,35,7],[13,41,8]]) {
-      const ripple=(offset+time*2.5)%width;
-      rect(ctx,ripple,depth,w,1,'#a0adc266');
+    ctx.save(); ctx.translate(x,y); ctx.scale(width/96,height/48);
+    ctx.beginPath(); ctx.rect(0,0,96,48); ctx.clip();
+    rect(ctx,0,0,96,48,'#7fc6ee');
+    rect(ctx,0,30,96,18,'#79c27c'); rect(ctx,0,35,96,13,'#5faa6c');
+    for(const [left,w] of [[9,26],[57,32]]) rect(ctx,left,27,w,5,'#79c27c');
+    for(const [left,top,w] of [[0,5,26],[48,13,20],[80,3,30]]) {
+      const cloud=((left+time*7)%140)-24;
+      rect(ctx,cloud,top,w,6,'#ffffffd0'); rect(ctx,cloud+5,top-3,w-10,4,'#ffffffd0');
     }
-    for(let row=3;row<height;row+=4) rect(ctx,0,row,width,1,'#233b5033');
+    const bounce=Math.abs(Math.sin(time*2.4))*14;
+    rect(ctx,39,31-bounce,10,10,'#ffd45a'); rect(ctx,41,33-bounce,6,6,'#fff0a0');
+    for(let row=0;row<48;row+=3) rect(ctx,0,row,96,1,'#00000012');
+    const flick=.07+.05*Math.sin(time*23)+.03*Math.sin(time*7.3);
+    rect(ctx,0,0,96,48,'rgba(200,225,255,'+flick.toFixed(3)+')');
     ctx.restore();
   }
 
