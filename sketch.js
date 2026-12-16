@@ -771,7 +771,7 @@
         } else {
           if (model.wrongSlots.includes(index)) return false;
           model.wrongSlots.push(index); model.wrongClicks += 1; onFeedback('penalty', { ms: PENALTY_MS });
-          setMessage('아, 여긴 맞는 거였네.'); addTime(PENALTY_MS);
+          setMessage('아, 여긴 고칠 필요 없는데!'); addTime(PENALTY_MS);
         }
       } else return false;
       render(); publish(); return true;
@@ -918,7 +918,7 @@
           </div>
           <footer class="mini-feedback">
             <p class="mini-live" role="status" aria-live="polite"></p>
-            <p class="mini-instruction">자리 나면 바로 클릭! 사람이 있는 자리를 누르면 2초가 줄어듭니다.</p>
+            <p class="mini-instruction">빈자리가 나면 클릭하세요. 사람이 앉은 자리를 잘못 누르면 남은 시간 2초를 잃습니다.</p>
           </footer>`;
         const grid = query('.mini-seat-grid');
         seatButtons = window.BossArtwork.seats.map(({ x, y, w, h }, i) => {
@@ -960,7 +960,7 @@
           </div>
           <footer class="mini-feedback">
             <p class="mini-live" role="status" aria-live="polite"></p>
-            <p class="mini-instruction">캐릭터를 계속 클릭하세요. ‘5분만 더’는 누르지 마세요!</p>
+            <p class="mini-instruction">노란 테두리 안을 계속 클릭하세요. ‘5분만 더’를 누르면 잠 깨기 게이지 20%와 남은 시간 1초를 잃습니다.</p>
           </footer>`;
         const hit = query('.wake-hit'), room = query('.alarm-room'), words = query('.wake-words');
         const WORDS = ['으…', '눈 떠!', '일어나!', '지각이다!', '출근…', '정신 차려!', '으차!'];
@@ -1043,7 +1043,7 @@
           </section>
           <footer class="mini-feedback">
             <p class="mini-live" role="status" aria-live="polite"></p>
-            <p class="mini-instruction">틀린 곳만 눌러서 고치세요. 맞는 곳을 누르면 2초가 줄어듭니다.</p>
+            <p class="mini-instruction">기준표와 다른 값만 눌러 고치세요. 고칠 필요 없는 곳을 잘못 누르면 남은 시간 2초를 잃습니다.</p>
           </footer>`;
         const columns = root.querySelectorAll('.revision-rows');
         cellButtons = model.cells.map((cell, i) => {
@@ -1304,10 +1304,10 @@
   const storyScreens = ['choice', 'result', 'mini-ready', 'mini-result'];
   const kinds = ['alarm', 'train', 'typing', 'revision', 'escape'];
   const miniCopy = {
-    alarm: { title: '잠 깨기', context: '월요일 아침', controls: '7초', input: '마우스 클릭', guide: '이대로 자면 지각이다. 얼른 일어나자!', note: '캐릭터를 계속 클릭하세요. ‘5분만 더’는 누르지 마세요.', start: '일어나기', timer: '남은 시간' },
-    train: { title: '빈자리 사수', context: '출근길', controls: '15초', input: '마우스 클릭', guide: '회사까지는 앉아서 가자.', note: '빈자리가 나면 클릭하세요. 사람이 있는 자리를 누르면 2초가 줄어듭니다.', start: '자리 잡기', timer: '도착까지' },
+    alarm: { title: '잠 깨기', context: '월요일 아침', controls: '7초', input: '마우스 클릭', guide: '이대로 자면 지각이다. 얼른 일어나자!', note: '노란 테두리 안을 계속 클릭하세요. ‘5분만 더’를 누르면 잠 깨기 게이지 20%와 남은 시간 1초를 잃습니다.', start: '일어나기', timer: '남은 시간' },
+    train: { title: '빈자리 사수', context: '출근길', controls: '15초', input: '마우스 클릭', guide: '회사까지는 앉아서 가자.', note: '빈자리가 나면 클릭하세요. 사람이 앉은 자리를 잘못 누르면 남은 시간 2초를 잃습니다.', start: '자리 잡기', timer: '도착까지' },
     typing: { title: '자료 작성', context: '오전 업무', controls: '30초', input: '키보드 입력', guide: '예시대로 써서 부장님께 보내자.', note: '세 문장을 입력하고 Enter로 전송하세요. 띄어쓰기와 마침표도 맞춰 주세요.', start: '작성 시작', timer: '제출까지' },
-    revision: { title: '자료 수정', context: '오후 업무', controls: '15초', input: '마우스 클릭', guide: '기준표랑 다른 곳만 고쳐서 보내자.', note: '맞는 곳을 누르면 2초가 줄어듭니다.', start: '수정 시작', timer: '마감까지' },
+    revision: { title: '자료 수정', context: '오후 업무', controls: '15초', input: '마우스 클릭', guide: '기준표랑 다른 곳만 고쳐서 보내자.', note: '고칠 필요 없는 곳을 잘못 누르면 남은 시간 2초를 잃습니다.', start: '수정 시작', timer: '마감까지' },
     escape: { title: '칼퇴 작전', context: '퇴근 직전', controls: '20초', input: '방향키 또는 WASD', guide: '6시 전에 저 문만 나가면 된다.', note: '상사 눈에 띄면 쫓아옵니다. 잡히거나 가구에 부딪히면 내 자리로 돌아갑니다.', start: '퇴근하기', timer: '6시까지' }
   };
   const els = {
