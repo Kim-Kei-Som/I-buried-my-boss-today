@@ -79,7 +79,7 @@
     };
     const workedLate = storyState.flags.leftOnTime === false;
     const helpedJisoo = storyState.flags.helped === true;
-    let endingText = workedLate ? '이제야 집이네.\n씻고 좀 쉬자.' : '집이다… 아직 밖이 밝네.\n얼마 만의 칼퇴냐.';
+    let endingText = workedLate ? '이제야 집이네.\n씻고 좀 쉬자.' : '집이다…\n얼마 만의 칼퇴냐.';
     if (storyState.beerCompleted) endingText = helpedJisoo ? '잔을 내려놓는데 전화가 울렸다.\n지수다.' : '씻고 맥주 한 캔.\n오늘도 끝.';
     return {
       id: 'safe', title: workedLate ? '퇴근 완료' : '무사 퇴근',

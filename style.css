@@ -732,17 +732,25 @@ body { overflow:hidden; }
 .is-title .world-view,.is-ending .world-view { border:0; box-shadow:none; }
 .world-frame { flex:1 1 0; min-height:0; container-type:size; background:#241b2e; }
 .world-cover {
-  --cw:max(100cqw,min(200cqh,150cqw));
+  --cw:min(100cqw,200cqh);
   position:absolute; width:var(--cw); height:calc(var(--cw) / 2);
-  left:calc((100cqw - var(--cw)) / 2); top:calc((100cqh - var(--cw) / 2) * .55);
+  left:calc((100cqw - var(--cw)) / 2); top:calc((100cqh - var(--cw) / 2) / 2);
 }
-.world-view[data-scene="taxi"] .world-cover { top:min(calc(100cqh - var(--cw) / 2),calc((100cqh - var(--cw) / 2) * .55)); }
+.scene-sign {
+  position:absolute; display:none; align-items:center; justify-content:center;
+  transform:translate(-50%,-50%); pointer-events:none; white-space:nowrap;
+  height:6.7308%; color:#edf2f3; font:500 16px/1 'SUIT',system-ui,sans-serif;
+  font-size:clamp(10px,min(2.1cqw,4.2cqh),26px); letter-spacing:.03em;
+}
+.scene-sign-company { left:50.2404%; top:37.0192%; width:16.8269%; }
+.scene-sign-home { left:63.4615%; top:37.9808%; width:16.8269%; font-size:clamp(10px,min(1.9cqw,3.8cqh),24px); letter-spacing:0; }
+.world-view[data-scene="taxi"] .scene-sign-company,
+.world-view[data-scene="safe"] .scene-sign-home { display:flex; }
 .world-view[data-alarm-bedroom] .world-cover {
-  --cw:max(100cqw,calc(100cqh * 20 / 11));
+  --cw:min(100cqw,calc(100cqh * 20 / 11));
   height:calc(var(--cw) * 11 / 20);
-  top:calc((100cqh - var(--cw) * 11 / 20) * .55);
+  top:calc((100cqh - var(--cw) * 11 / 20) / 2);
 }
-.world-view[data-scene="beer"] .world-cover { --cw:max(100cqw,200cqh); }
 #canvas-host { position:absolute; inset:0; width:100%; height:100%; aspect-ratio:auto; }
 .world-options { position:absolute; inset:0; }
 .title-marquee { order:1; flex:0 0 auto; border-top:0; }
@@ -909,7 +917,11 @@ body { overflow:hidden; }
 .beer-ground { position:absolute; z-index:2; inset:0; display:block; padding:0; background:transparent; border:0; border-radius:0; cursor:pointer; }
 .beer-ground:disabled { opacity:1; cursor:default; }
 .beer-ground:not(:disabled):hover { box-shadow:inset 0 0 0 2px #fec89266; }
-.beer-stage { position:absolute; inset:0; display:block; width:100%; height:100%; pointer-events:none; }
+.beer-stage {
+  --cw:min(100cqw,200cqh);
+  position:absolute; display:block; width:var(--cw); height:calc(var(--cw) / 2);
+  left:calc((100cqw - var(--cw)) / 2); top:calc((100cqh - var(--cw) / 2) / 2); pointer-events:none;
+}
 .beer-glass { display:none; }
 .gulp-layer { position:absolute; inset:0; pointer-events:none; }
 .gulp-pop { position:absolute; left:58%; top:34%; transform:translateX(-50%); color:#fff3c4; font:700 24px/1.5 var(--font-game); text-shadow:3px 3px #3a1d12,0 0 14px #ffb43a; white-space:nowrap; animation:gulp-rise 1.05s ease-out both; }
@@ -1558,8 +1570,10 @@ body { overflow:hidden; }
   .world-view[data-alarm-bedroom] .world-frame { aspect-ratio:20/11; }
   .world-view .world-cover,
   .world-view[data-scene="taxi"] .world-cover,
+  .world-view[data-scene="safe"] .world-cover,
   .world-view[data-alarm-bedroom] .world-cover,
-  .world-view[data-scene="beer"] .world-cover {
+  .world-view[data-scene="beer"] .world-cover,
+  .beer-stage {
     --cw:100%; width:100%; height:100%; left:0; top:0;
   }
   .stage.is-title { background:#29354e; }
