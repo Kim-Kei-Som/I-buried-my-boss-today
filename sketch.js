@@ -444,6 +444,7 @@
   const ALARM_BEAT_MS = 650;
   const WAKE_GAIN = 4, WAKE_PENALTY = 20, SNOOZE_PENALTY_MS = 1000;
   const SNOOZE_DURATION = 850;
+  const SNOOZE_GLIDE_MS = 520;
   const SNOOZE_SPOTS = [[24, 48], [47, 50], [25, 77], [50, 76]];
   const WAKE_LINES = ['눈 좀 떠라…', '조금만 더!', '이제 일어나자.', '거의 다 깼다!'];
   const PENALTY_MS = 2000;       // 지하철·수정 미니게임에서 틀린 곳을 누르면 잃는 시간
@@ -627,6 +628,7 @@
     let model = makeModel(kind, asked, Number.isInteger(options.seed) ? options.seed >>> 0 : Math.floor(Math.random() * 4294967296));
     let root = null, started = false, destroyed = false, completedCallback = false;
     let composing = false, compositionJustEnded = false, compositionTimer = null;
+    const reducedAlarmMotion = kind === 'alarm' && globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const movement = new Map();
     const escapeControls = kind === 'escape' ? new AbortController() : null;
     let inputNode = null, lastTypingTarget = -1, lastBeat = -1;
@@ -637,7 +639,17 @@
     function vacantAt() { return model.schedule && model.schedule.find(item => model.elapsedMs >= item.fromMs && model.elapsedMs < item.fromMs + item.durationMs); }
     function nextVacancy() { return model.schedule && model.schedule.find(item => model.elapsedMs < item.fromMs); }
     function snoozeAt() {
-      return model.popup && model.elapsedMs < model.popup.untilMs ? model.popup : null;
+      const popup = model.popup;
+      if (!popup || model.elapsedMs >= popup.untilMs) return null;
+      if (reducedAlarmMotion) return popup;
+      const elapsed = model.elapsedMs - (popup.untilMs - SNOOZE_DURATION);
+      const progress = clamp(elapsed / SNOOZE_GLIDE_MS, 0, 1);
+      const direction = popup.x < 36 ? 1 : -1;
+      const distance = 5 * (1 - (1 - progress) ** 2);
+      return {
+        ...popup,
+        x: clamp(popup.x + direction * distance, popup.width / 2, 100 - popup.width / 2)
+      };
     }
     function alarmPointer(point) {
       const fallback = model.pointer;
@@ -929,32 +941,17 @@
         });
       } else if (kind === 'alarm') {
         root.innerHTML = `
-          <div class="alarm-room" aria-label="침대 위, 월요일 아침">
-            <div class="alarm-shaker">
+          <div class="alarm-board">
+            <div class="alarm-room" aria-label="침대 위, 월요일 아침">
               <div class="alarm-scene" aria-hidden="true">
                 <canvas class="alarm-art" width="1600" height="880"></canvas>
               </div>
               <button type="button" class="wake-hit" aria-label="잠 깨기. 클릭하거나 Enter, 스페이스를 반복해서 누르세요."><span class="wake-hint">클릭해서 잠 깨기</span></button>
-              <span class="alarm-clock" aria-hidden="true">
-                <span class="alarm-waves" aria-hidden="true"><i></i><i></i></span>
-                <svg viewBox="0 0 64 64" aria-hidden="true" shape-rendering="crispEdges">
-                  <rect x="10" y="4" width="14" height="10" fill="#e9c35b"/><rect x="40" y="4" width="14" height="10" fill="#e9c35b"/>
-                  <rect x="12" y="2" width="10" height="4" fill="#ffe28a"/><rect x="42" y="2" width="10" height="4" fill="#ffe28a"/>
-                  <rect x="28" y="2" width="8" height="6" fill="#8a8a96"/>
-                  <rect x="12" y="10" width="40" height="46" fill="#d8434f"/><rect x="8" y="16" width="48" height="34" fill="#d8434f"/>
-                  <rect x="16" y="14" width="32" height="38" fill="#fff0d2"/><rect x="12" y="20" width="40" height="26" fill="#fff0d2"/>
-                  <rect x="30" y="20" width="4" height="14" fill="#3b2f48"/><rect x="30" y="31" width="12" height="4" fill="#3b2f48"/>
-                  <rect x="30" y="31" width="4" height="4" fill="#d8434f"/>
-                  <rect x="14" y="54" width="8" height="8" fill="#8a2f3b"/><rect x="42" y="54" width="8" height="8" fill="#8a2f3b"/>
-                </svg>
-              </span>
               <button type="button" class="alarm-snooze" tabindex="-1" aria-label="5분만 더. 누르면 잠 깨기 20퍼센트와 1초를 잃습니다." hidden>5분만 더…</button>
               <span class="wake-words" aria-hidden="true"></span>
             </div>
             <div class="alarm-hud">
-              <div class="wake-panel">
-                <div class="wake-meter" role="meter" aria-label="잠 깨기" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><em>잠 깨기</em><span class="wake-track"><i></i></span><b class="wake-percent"></b></div>
-              </div>
+              <div class="wake-meter" role="meter" aria-label="잠 깨기" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><em>잠 깨기</em><span class="wake-track"><i></i></span><b class="wake-percent"></b></div>
             </div>
           </div>
           <footer class="mini-feedback">
@@ -978,6 +975,7 @@
           if (!click(2, pointer) || model.wake <= previousWake) return;
           const word = doc.createElement('span'); word.textContent = WORDS[wordCount++ % WORDS.length];
           word.style.left = pointer.x + '%'; word.style.top = pointer.y + '%';
+          if (words.childElementCount >= 2) words.firstElementChild.remove();
           words.append(word); setTimeout(() => word.remove(), 900);
         });
         hit.addEventListener('keydown', event => { if (event.repeat && ['Enter', ' '].includes(event.key)) event.preventDefault(); });
@@ -1166,15 +1164,12 @@
           button.setAttribute('aria-label', (i + 1) + '번 좌석, ' + (empty ? '빈자리' : leaving ? '승객이 일어나는 중' : '승객이 앉아 있음'));
         });
       } else if (kind === 'alarm') {
-        const clockEl = query('.alarm-clock'), snoozeEl = query('.alarm-snooze'), hitEl = query('.wake-hit');
+        const snoozeEl = query('.alarm-snooze'), hitEl = query('.wake-hit');
         const level = clamp(model.elapsedMs / model.durationMs, 0, 1);
         const playing = model.status === 'playing';
-        root.style.setProperty('--rage', level.toFixed(3)); root.style.setProperty('--wake', (model.wake / 100).toFixed(3));
-        window.BossArtwork.paintAlarm(query('.alarm-art'), model.wake / 100, model.elapsedMs);
-        root.dataset.stage = String(wakeStage());
-        root.classList.toggle('is-loud', level > .45); root.classList.toggle('is-deafening', level > .75);
+        root.style.setProperty('--rage', level.toFixed(3));
+        window.BossArtwork.paintAlarm(query('.alarm-art'), model.wake / 100, model.elapsedMs, playing);
         root.classList.toggle('is-silenced', !playing);
-        clockEl?.classList.toggle('is-silent', !playing);
         if (hitEl) hitEl.disabled = !playing;
         const hint = query('.wake-hint'); if (hint) hint.hidden = model.wakeClicks > 0;
         root.classList.toggle('has-wake-input', model.wakeClicks > 0);
@@ -1563,7 +1558,6 @@
     homeButton.setAttribute('aria-label', homeButton.disabled ? '어느 평범한 월요일' : '처음으로 · 진행을 저장하고 시작 화면으로');
     $('continue-button').hidden = !saved; $('continue-button').disabled = !ready;
     $('start-button').disabled = !ready; $('case-button').disabled = !ready;
-    $('collection-status').textContent = '엔딩 ' + new Set(records()).size + ' / 2';
     $('save-hint').textContent = saved ? '이전 플레이 기록이 있습니다.' : '';
     $('sound-button').setAttribute('aria-pressed', String(soundEnabled));
     $('sound-button').title = soundEnabled ? '효과음 켜짐' : '효과음 꺼짐';
@@ -1852,19 +1846,9 @@
     $('beer-count').textContent = beerCount + ' / ' + BEER_CLICKS;
     $('beer-meter').value = beerCount;
     $('beer-ground').disabled = state.paused || done;
-    $('beer-hint').textContent = done ? '크으… 다 마셨다.' : beerCount ? '한 모금 더' : '한 모금 마시기';
     $('beer-skip-button').textContent = done ? '잔을 내려놓는다' : '넘기기';
     $('beer-skip-button').disabled = done && Boolean(art?.isInteracting?.());
-    $('beer-tool-label').textContent = done ? '오늘은 이걸로 끝.' : '캐릭터를 클릭하면 맥주를 한 모금 마십니다.';
-  }
-  const gulpWords = ['꼴깍!', '꿀꺽', '꼴깍꼴깍', '캬~', '꼴깍!', '꿀꺽꿀꺽', '크으~', '꼴깍!', '쭈욱', '꼴깍꼴깍'];
-  function gulpPop(done) {
-    const layer = $('gulp-layer'), pop = document.createElement('span');
-    pop.className = 'gulp-pop' + (done ? ' is-final' : '');
-    pop.textContent = done ? '크으— 이거지!' : gulpWords[(beerCount - 1) % gulpWords.length];
-    pop.style.setProperty('--dx', Math.round(Math.random() * 120 - 60) + 'px');
-    pop.style.setProperty('--rot', Math.round(Math.random() * 24 - 12) + 'deg');
-    layer.append(pop); setTimeout(() => pop.remove(), 1100);
+    $('beer-tool-label').textContent = done ? '오늘 일은 여기까지.' : '화면을 눌러 한 모금씩 마셔요.';
   }
   function renderDig() {
     art?.setDig(digCount);
@@ -1948,6 +1932,7 @@
     els.stage.classList.toggle('is-paused', state.paused);
     els.stage.dataset.condition = state.condition ? state.condition.level : 'calm';
     els.world.dataset.scene = sceneFor(state);
+    els.world.toggleAttribute('data-alarm-bedroom', state.stage === 'ready-alarm' || state.stage === 'after-alarm');
     els.stage.dataset.late = String(state.screen === 'ending' && state.flags.leftOnTime === false);
     if (stressEntry && stressEntry.actualDelta > 0) stressFog(stressEntry.actualDelta);
     els.title.hidden = state.screen !== 'title'; els.dialogue.hidden = !inStory; els.ending.hidden = state.screen !== 'ending';
@@ -2201,7 +2186,6 @@
     beerCount += 1;
     const done = beerCount >= BEER_CLICKS;
     sound(done ? 'gulpFinal' : 'gulp');
-    gulpPop(done);
     renderBeer(false);
     persist(true);
   });
