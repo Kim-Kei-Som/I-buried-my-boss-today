@@ -656,7 +656,16 @@
       const index = model.snoozes.findIndex((popup, i) => model.elapsedMs >= popup.fromMs && model.elapsedMs < popup.fromMs + SNOOZE_DURATION && !model.dismissedSnoozes.includes(i));
       if (index < 0) { model.popup = null; return; }
       if (model.popup?.index === index) return;
-      const scheduled = model.snoozes[index], { width, height } = model.pointer;
+      const scheduled = model.snoozes[index];
+      let { width, height } = model.pointer;
+      const room = query('.alarm-room');
+      if (room?.ownerDocument.defaultView.matchMedia('(max-width:1000px) and (hover:none) and (pointer:coarse)').matches) {
+        const bounds = room.getBoundingClientRect();
+        if (bounds.width && bounds.height) {
+          width = clamp(bounds.width * .2, 84, 144) / bounds.width * 100;
+          height = clamp(bounds.width * .075, 32, 48) / bounds.height * 100;
+        }
+      }
       model.popup = { index, x: clamp(scheduled.x, width / 2, 100 - width / 2),
         y: clamp(scheduled.y, height / 2, 100 - height / 2), width, height, untilMs: scheduled.fromMs + SNOOZE_DURATION };
     }
