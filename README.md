@@ -60,7 +60,7 @@
 
 ### 기술과 파일 구성
 
-HTML·CSS·JavaScript로 화면과 게임 상태를 구성했습니다. 배경과 캐릭터 연출에는 p5.js 및 Canvas 2D를 사용하고, 효과음은 Web Audio API로 합성합니다. 배경음악은 HTML 오디오로 재생합니다.
+HTML·CSS·JavaScript로 화면과 게임 상태를 구성했습니다. 배경과 캐릭터 연출에는 p5.js 및 Canvas 2D를 사용하고, 효과음은 Web Audio API로 합성했습니다. 배경음악은 HTML 오디오로 재생되도록 했습니다.
 
 | 파일·폴더 | 역할 |
 | --- | --- |
@@ -78,12 +78,11 @@ HTML·CSS·JavaScript로 화면과 게임 상태를 구성했습니다. 배경�
 
 | 사용 대상 | 출처 | 활용 | 라이선스 |
 | --- | --- | --- | --- |
-| p5.js v1.10.0 | [p5.js](https://p5js.org/) | 게임 화면 렌더링 | LGPL 2.1 · [원문](licenses/LICENSE-p5.txt) |
-| QRCode 인코더 | Kazuhiko Arase · [qrcode-terminal 내 QRCode](https://github.com/gtanner/qrcode-terminal/tree/master/vendor/QRCode) | QR 코드 생성. 0.12.0에 포함된 인코더를 브라우저용으로 조정 | MIT · [원문](licenses/LICENSE-QRCode.txt) |
-| Galmuri | Lee Minseo(quiple) · [배포처](https://quiple.dev/font/galmuri) | 게임 글꼴 | SIL OFL 1.1 · [원문](licenses/OFL-Galmuri.txt) |
-| SUIT | SUNN · [배포처](https://sun.fo/suit/) | 안내 및 일반 UI 글꼴 | SIL OFL 1.1 · [원문](licenses/OFL-SUIT.txt) |
-
+| p5.js v1.10.0 | [p5.js](https://p5js.org/) | 게임 화면 렌더링 | [LGPL 2.1](licenses/LICENSE-p5.txt) |
+| QRCode 인코더 | [Kazuhiko Arase 원본](https://github.com/kazuhikoarase/qrcode-generator) · [qrcode-terminal 수록본](https://github.com/gtanner/qrcode-terminal/tree/master/vendor/QRCode) | qrcode-terminal 0.12.0에 포함된 QR 인코더를 브라우저용으로 조정 | [MIT](licenses/LICENSE-QRCode.txt) |
+| Galmuri | [Lee Minseo(quiple)](https://quiple.dev/font/galmuri) | 게임 글꼴 | [SIL OFL 1.1](licenses/OFL-Galmuri.txt) |
+| SUIT | [SUNN](https://sun.fo/suit/) | 안내 및 일반 UI 글꼴 | [SIL OFL 1.1](licenses/OFL-SUIT.txt) |
 
 ## AI 활용
 
-먼저 기획 및 디자인 방향을 팀 내 논의를 통해 확정한 뒤, 코딩 검토, 이미지 제작 등 해당 내용 구현에 한정해 [ChatGPT(OpenAI)](https://chatgpt.com/)를 활용했다. 이후, 수정 사항 반영 및 디버깅 등 오류 검토에 추가적으로 활용했다.
+먼저 기획 및 디자인 방향을 팀 내 논의를 통해 확정한 뒤, 코딩 검토, 이미지 제작 등 해당 내용 구현에 한해 [ChatGPT(OpenAI)](https://chatgpt.com/)를 활용했다. 이후, 수정 사항 반영 및 디버깅 등 오류 검토에 추가적으로 활용했습니다.
