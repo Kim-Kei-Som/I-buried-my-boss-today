@@ -34,7 +34,7 @@
   function initialState() {
     return { screen: 'title', stage: 'title', paused: false, act: 0, stress: 60,
       sequenceId: 'v' + VERSION + '-0-title', sequenceCounter: 0, frameIndex: 0, frame: null,
-      clock: '08:30', chapter: '어느 평범한 월요일', actionLabel: '계속', mini: null, history: [],
+      clock: '07:30', chapter: '어느 평범한 월요일', actionLabel: '계속', mini: null, history: [],
       flags: { route: null, asked: null, helped: null, leftOnTime: null },
       miniResults: { alarm: null, train: null, typing: null, revision: null, escape: null },
       caseId: null, caseNote: '', assumedFlags: [], ending: null, digCompleted: false, beerCompleted: false };
@@ -149,7 +149,7 @@
     function enterChoice(id) {
       storyState.mini = null; storyState.act = id === 'elevator' ? 1 : id === 'question' ? 2 : 3;
       moved('choice', id, null,
-        id === 'elevator' ? '08:44' : id === 'question' ? (storyState.flags.route === 'taxi' ? '09:16' : '08:58') : '11:20',
+        id === 'elevator' ? '08:10' : id === 'question' ? (storyState.flags.route === 'taxi' ? '09:20' : '09:05') : '11:20',
         id === 'elevator' ? '출근길' : id === 'question' ? '첫 업무' : '동료의 부탁');
     }
     function enterMini(kind) {
@@ -171,14 +171,14 @@
           : '기준이 다른데 왜 안 물어봤어요?\n아홉 군데 고쳐서 다시 보내 주세요.', { sfx: 'message', tone: 'tense' }),
         escape: frame('last', '나', '6시까지 20초.\n오늘은 무조건 칼퇴한다.', { sfx: 'door', tone: 'tense' })
       };
-      const clocks = { alarm: '08:30', train: '08:50', typing: '09:30', revision: '16:50', escape: '17:59:40' };
+      const clocks = { alarm: '07:30', train: '08:18', typing: '09:30', revision: '16:50', escape: '17:59:40' };
       const chapters = { alarm: '아침 알람', train: '출근길 지하철', typing: '첫 자료 작성', revision: '수정 요청', escape: '칼퇴 작전' };
       moved('mini-ready', 'ready-' + kind, frames[kind], clocks[kind], chapters[kind]);
     }
     function start() {
       if (storyState.paused || storyState.screen !== 'title') return false;
       // 알람 도입 전 저장본은 기존 순서로 복원한다.
-      if (options.skipAlarm) moved('result', 'home', frame('home', '나', '출근도 안 했는데 벌써 피곤하네.\n오늘은 꼭 칼퇴한다.'), '08:42', '집', '출근하기');
+      if (options.skipAlarm) moved('result', 'home', frame('home', '나', '출근도 안 했는데 벌써 피곤하네.\n오늘은 꼭 칼퇴한다.'), '07:42', '집', '출근하기');
       else enterMini('alarm');
       return accepted(['start']);
     }
@@ -188,7 +188,7 @@
         if (storyState.stage === 'home') enterChoice('elevator');
         else if (storyState.stage === 'wait-elevator') {
           moved('result', 'after-elevator',
-            frame('taxi', '나', '열차도 놓치고, 택시까지 탔는데…\n결국 지각이네.', { sfx: 'door', tone: 'tense' }),
+            frame('taxi', '나', '길까지 막히더니…\n택시 타고도 결국 지각이네.', { sfx: 'door', tone: 'tense' }),
             '09:16', '출근길', '회사로 들어간다');
         } else if (storyState.stage === 'after-elevator') {
           if (storyState.flags.route === 'taxi') enterChoice('question'); else enterMini('train');
@@ -197,7 +197,7 @@
         else if (storyState.stage === 'after-help') enterMini('revision');
         else if (storyState.stage === 'coffee-offer') {
           event('coffee', '지수가 사 온 커피', -30);
-          moved('result', 'after-coffee', frame('coffee', '나', '아, 살겠다.\n…근데 왜 이렇게 두근거리지.', { sfx: 'coffee' }), '17:30', '동료의 커피');
+          moved('result', 'after-coffee', frame('coffee', '나', '아, 살겠다.\n…근데 왜 이렇게 두근거리지.', { sfx: 'coffee' }), '17:35', '동료의 커피');
         }
         else if (storyState.stage === 'after-coffee') enterMini('escape');
         else if (storyState.stage === 'burial-blackout') moved('ending', 'ending-burial', null, storyState.clock, '오늘의 결말');
@@ -235,11 +235,11 @@
         if (index === 0) {
           moved('result', 'wait-elevator',
             frame('elevator', '나', '…이제야 오네.\n지하철 시간은 이미 지났겠다.', { tone: 'tense' }),
-            '08:44', '출근길', '택시를 타러 나간다');
+            '08:23', '출근길', '택시를 타러 나간다');
         } else {
           moved('result', 'after-elevator',
             frame('elevator', '나', '하… 죽겠다.\n그래도 이번 열차는 타겠네.', { sfx: 'door' }),
-            '08:49', '출근길', '열차에 오른다');
+            '08:13', '출근길', '열차에 오른다');
         }
       } else if (id === 'question') {
         let responseFrame;
@@ -263,6 +263,8 @@
       if (storyState.paused || storyState.screen !== 'mini' || typeof success !== 'boolean' || !storyState.mini) return false;
       const kind = storyState.mini.kind;
       if (storyState.miniResults[kind] !== null) return false;
+      const resultClocks = { alarm: success ? '07:32' : '07:37', train: '08:50', typing: '11:00', revision: '17:20', escape: '18:00' };
+      storyState.clock = resultClocks[kind];
       storyState.miniResults[kind] = success;
       const deltas = { alarm: success ? -5 : 15, train: success ? -5 : 20, typing: success ? -5 : 20, revision: success ? -5 : 20, escape: success ? -20 : 50 };
       const names = { alarm: '잠 깨기', train: '지하철 빈자리', typing: '첫 자료 작성', revision: '수정 요청 처리', escape: '6시 전 퇴근' };
@@ -274,16 +276,16 @@
         return accepted(['finishMini', success]);
       }
       const texts = {
-        alarm: success ? '일어났다… 벌써 이 시간이네.\n씻고 바로 나가야겠다.'
-          : '5분만 더 잔다는 게…\n아, 머리야. 빨리 나가자.',
-        train: success ? '앉았다.\n회사 도착할 때까지만 좀 쉬자.' : '아, 놓쳤다.\n오늘도 서서 가네.',
+        alarm: success ? '일어났다…\n씻고 출근 준비하자.'
+          : '5분만 더 잔다는 게…\n이제 진짜 일어나자.',
+        train: success ? '회사 앞 역이다.\n앉아서 왔더니 좀 낫네.' : '회사 앞 역이다.\n서서 왔더니 다리가 다 아프네.',
         typing: success ? '보냈다.\n일단 하나 끝.' : '아, 오타… 시간도 넘겼네.\n고쳐서 다시 보내자.',
         revision: success
           ? (storyState.flags.asked ? '기준을 물어보길 잘했네.\n수정해서 보냈으니 이제 끝이겠지.' : '처음부터 물어볼걸…\n겨우 다 고쳐서 보냈다.')
           : (storyState.flags.asked ? '아직 남았다고? 분명 다 봤는데.\n파일 다시 열자…' : '괜히 아는 척했네.\n이걸 언제 처음부터 다 보냐.')
       };
       if (kind === 'alarm') {
-        moved('mini-result', 'after-alarm', frame('home', '나', texts.alarm, { tone: success ? 'calm' : 'tense' }), '08:42', '집', '출근하기');
+        moved('mini-result', 'after-alarm', frame('home', '나', texts.alarm, { tone: success ? 'calm' : 'tense' }), storyState.clock, '집', '출근하기');
         return accepted(['finishMini', success]);
       }
       const scene = { train: 'train', typing: 'work', revision: 'revision' }[kind];
@@ -1367,8 +1369,9 @@
     stage: $('stage'), title: $('title-screen'), dialogue: $('dialogue'), receipt: $('receipt-screen'), ending: $('ending-screen'), world: $('world-view'),
     mini: $('mini-screen'), dig: $('dig-screen'), beer: $('beer-screen'), heading: $('scene-heading'), choices: $('choices'),
     choiceHeading: $('choice-heading'), prop: $('scene-prop'), pause: $('pause-overlay'),
-    confirm: $('confirm-dialog'), cases: $('case-dialog'), name: $('name-dialog'), intro: $('intro-dialog'), worldFrame: document.querySelector('.world-frame')
+    confirm: $('confirm-dialog'), cases: $('case-dialog'), name: $('name-dialog'), intro: $('intro-dialog'), worldFrame: document.querySelector('.world-frame'), dayTrack: $('day-track')
   };
+  const mobileDayMedia = window.matchMedia('(max-width:1000px) and (hover:none) and (pointer:coarse)');
   let game, state, art, mini = null, miniKey = '', screenKey = '';
   let saved = null, savedAt = 0, pendingMini = null, reports = {};
   let callKey = '', digCount = 0, beerCount = 0, previousClock = performance.now();
@@ -1395,7 +1398,7 @@
   }
   function error(message) {
     $('error-message').textContent = typeof message === 'string' ? message : '장면을 불러오지 못했습니다. 다시 시도해 주세요.';
-    ready = false; $('error-overlay').hidden = false; $('loading-note').hidden = true;
+    ready = false; els.dayTrack.hidden = true; $('error-overlay').hidden = false; $('loading-note').hidden = true;
   }
   $('reload-button').addEventListener('click', () => location.reload());
   if (!window.BossStory || !window.BossMinigames || !window.BossArtwork || !window.BossOutcome) { error('게임 파일을 불러오지 못했습니다. 페이지를 새로고침해 주세요.'); return; }
@@ -1890,6 +1893,7 @@
     els.stage.dataset.ending = e.id;
     els.stage.dataset.endingMood = e.id === 'burial' ? 'burial' : window.BossOutcome.rating(s.stress, e.id).id;
     $('ending-clock').textContent = s.clock;
+    $('ending-clock-label').textContent = e.id === 'burial' ? '마지막 시각' : '퇴근 시각';
     $('ending-title').textContent = e.title;
     $('ending-subtitle').textContent = e.subtitle;
     $('ending-subtitle').hidden = !e.subtitle;
@@ -2024,7 +2028,7 @@
     $('pause-button').hidden = !activeScreens.includes(state.screen);
     $('pause-button').textContent = state.paused ? '계속하기' : '일시정지'; els.pause.hidden = !state.paused || els.confirm.open;
     if (state.paused && mini) mini.releaseControls();
-    $('story-clock').textContent = state.clock || '08:30';
+    $('story-clock').textContent = state.clock || '07:30';
     const hasChoices = state.screen === 'choice';
     els.choices.hidden = $('world-options').hidden = !hasChoices; els.choiceHeading.hidden = true;
     $('story-actions').hidden = !inStory || hasChoices || state.screen === 'mini-ready';
@@ -2099,11 +2103,11 @@
   }
   function fitLayout() {
     const screen = els.mini, content = $('mini-inner');
-    if (!screen || !content || screen.hidden) return;
+    if (!screen || !content || screen.hidden) { updateDayTrack(); return; }
     const padding = getComputedStyle(screen);
     const availableHeight = screen.clientHeight - parseFloat(padding.paddingTop) - parseFloat(padding.paddingBottom);
     const availableWidth = screen.clientWidth - parseFloat(padding.paddingLeft) - parseFloat(padding.paddingRight);
-    if (availableHeight < 100 || availableWidth < 1) return;
+    if (availableHeight < 100 || availableWidth < 1) { updateDayTrack(); return; }
     let contentWidth = Math.min(availableWidth, 1180);
     let bestWidth = contentWidth, shortestHeight = Infinity;
     for (let attempt = 0; attempt < 6; attempt++) {
@@ -2114,8 +2118,39 @@
       contentWidth = Math.max(340, contentWidth * availableHeight / contentHeight * .985);
     }
     content.style.setProperty('--mini-w', `${Math.round(bestWidth)}px`);
+    updateDayTrack();
+  }
+  function updateDayTrack() {
+    const track = els.dayTrack;
+    track.hidden = true;
+    if (!ready || !mobileDayMedia.matches || state.paused || document.querySelector('dialog[open]') || !['choice', 'result', 'mini-ready', 'mini', 'mini-result'].includes(state.screen)) return;
+    const stages = { home:0, 'after-alarm':0, elevator:1, 'wait-elevator':1, 'after-elevator':1,
+      question:2, 'after-question':2, help:2, 'after-help':2, 'coffee-offer':3, 'after-coffee':3 };
+    const step = ['mini-ready', 'mini', 'mini-result'].includes(state.screen) && state.mini ? kinds.indexOf(state.mini.kind) : stages[state.stage];
+    if (!Number.isInteger(step) || step < 0 || state.ending) return;
+    const occupied = state.screen === 'mini' ? [$('mini-inner')] : [els.worldFrame, els.dialogue.querySelector('.dialogue-content'), $('self-portrait')];
+    const contentBottom = Math.max(...occupied.filter(element => element && element.getClientRects().length).map(element => element.getBoundingClientRect().bottom));
+    for (const [index, stop] of [...track.querySelectorAll('li')].entries()) {
+      stop.classList.toggle('is-current', index === step);
+      stop.classList.toggle('is-done', index < step);
+      if (index === step) stop.setAttribute('aria-current', 'step'); else stop.removeAttribute('aria-current');
+    }
+    track.style.setProperty('--day-step', step);
+    const player = $('day-track-player');
+    if (!player.getAttribute('src')) player.src = window.BossArtwork.sprite('player');
+    track.hidden = false;
+    const bounds = track.getBoundingClientRect();
+    const viewportBottom = window.visualViewport ? window.visualViewport.height + window.visualViewport.offsetTop : window.innerHeight;
+    if (bounds.top < contentBottom + 16 || bounds.bottom > viewportBottom) track.hidden = true;
   }
   window.addEventListener('resize', () => fitLayout());
+  window.visualViewport?.addEventListener('resize', () => fitLayout());
+  mobileDayMedia.addEventListener('change', () => fitLayout());
+  if (window.ResizeObserver) {
+    const dayTrackObserver = new ResizeObserver(updateDayTrack);
+    dayTrackObserver.observe($('mini-inner'));
+    dayTrackObserver.observe(els.dialogue.querySelector('.dialogue-content'));
+  }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitLayout());
   const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function revealText(el, text, force) {
@@ -2146,8 +2181,8 @@
     resumeBefore(() => { game.restart(); game.start(); });
   }
   function home() { persist(true); resumeBefore(() => game.restart()); }
-  function openDialog(el) { if (typeof el.showModal === 'function') el.showModal(); else el.setAttribute('open', ''); }
-  function closeDialog(el) { if (typeof el.close === 'function') el.close(); else el.removeAttribute('open'); }
+  function openDialog(el) { els.dayTrack.hidden = true; if (typeof el.showModal === 'function') el.showModal(); else el.setAttribute('open', ''); }
+  function closeDialog(el) { if (typeof el.close === 'function') el.close(); else el.removeAttribute('open'); updateDayTrack(); }
   function ask(action) {
     confirmAction = action; wasPaused = state.paused;
     if (activeScreens.includes(state.screen) && !state.paused) game.pause();

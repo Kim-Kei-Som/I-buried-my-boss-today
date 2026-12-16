@@ -731,21 +731,13 @@
     plant(ctx,392,193,.85);
     rect(ctx,0,H-4,W,4,'#202e47');
   }
-  function paving(ctx,y,walkwayEnd,cleanRoad=false) {
+  function paving(ctx,y,walkwayEnd) {
     floor(ctx,['#343c56','#465572','#4a5975','#515b78','#56617e'],y,24,true);
     rect(ctx,0,walkwayEnd,W,2,'#94a3b8');
     rect(ctx,0,walkwayEnd+2,W,3,'#525d7a');
     rect(ctx,0,walkwayEnd+5,W,H-walkwayEnd-5,'#242e49');
     rect(ctx,0,walkwayEnd+7,W,1,'#607295');
-    if(cleanRoad) {
-      for(let x=16;x<W;x+=64) rect(ctx,x,walkwayEnd+25,32,2,'#a3afc480');
-    } else {
-      for(let x=-18;x<W;x+=38){
-        rect(ctx,x,walkwayEnd+23,21,1,'#8296b875');
-        rect(ctx,x+6,walkwayEnd+13,14,1,'#405378');
-        rect(ctx,x+7,walkwayEnd+14,9,1,'#405378');
-      }
-    }
+    for(let x=16;x<W;x+=64) rect(ctx,x,walkwayEnd+25,32,2,'#a3afc480');
   }
   function facade(ctx,x,y,w,base,front) {
     rect(ctx,x-2,y+2,w+5,base-y+1,'#22314e');
@@ -802,7 +794,7 @@
       rect(ctx,x,y,3,10,'#374c67'); rect(ctx,x-2,y,8,5,'#35566d'); rect(ctx,x-1,y+1,6,2,'#a4d1cf');
     }
 
-    paving(ctx,131,171,name==='taxi');
+    paving(ctx,131,171);
     for(const [x,y] of [[6,151],[114,143],[352,156]]){
       rect(ctx,x,y,21,2,'#a6a3bb36'); rect(ctx,x+3,y+2,16,1,'#7d93b750');
     }
@@ -826,11 +818,9 @@
       rect(ctx,325,149,2,6,'#293a58'); rect(ctx,340,149,2,6,'#293a58');
     } else {
       planter(ctx,46,147,38); planter(ctx,334,146,42);
-      if(name!=='taxi') for(let i=0;i<8;i++) rect(ctx,371+i*6,173,3,18,'#d6c7cf49');
     }
     streetLamp(ctx,121,96,68); streetLamp(ctx,307,91,72);
     rect(ctx,10,161,28,2,'#a6a2b968'); rect(ctx,12,164,20,1,'#8798b961');
-    if(name!=='taxi') for(let i=0;i<6;i++) rect(ctx,166+i*13,176+(i%3)*7,6+i,1,i%2?'#97b7c963':'#b594b76b');
   }
   function rooftop(ctx,night) {
     skyline(ctx,0,0,W,128,night?3:2);
@@ -1144,8 +1134,8 @@
       '...oos..ooo..soo.....', '......ooolooo........', '.....oblllllbo.......',
       '....obllllllsbo......', '...obllfffffssso.....', '...olffffffffffso....',
       '..oblfffffmffffsbo...', '..obfffffffffffsbo...', '..obfffmffhfmffsbo...',
-      '..obffffffhhhffsbo...', '..obfffffffffffsbo...', '...obfffffmfffsbo....',
-      '...obllffffffssbo....', '....obbssssssboo.....', '.....oobbbbooo.......',
+      '..obfffffhhffffsbo...', '..obffffhfhffffsbo...', '...obfffffhfffsbo....',
+      '...obllfffhffssbo....', '....obbssssssboo.....', '.....oobbbbooo.......',
       '.....obo...obo.......', '....ooo.....ooo......',
     ],{o:'#2c2942',b:'#ae86ad',l:'#e0b6d2',s:'#886f9c',f:'#ebdfed',m:'#a98da9',h:'#4e415e'},4);
   }
