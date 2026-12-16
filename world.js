@@ -886,10 +886,6 @@
     }
     rect(ctx,23,110,18,5,'#303d5d'); rect(ctx,25,111,14,2,'#ac7fa3');
     light(ctx,32,114,18,10,'#dc91b37f',.30);
-    for(const [x,y] of [[72,120],[359,91]]) {
-      rect(ctx,x,y,3,10,'#374c67'); rect(ctx,x-2,y,8,5,'#35566d'); rect(ctx,x-1,y+1,6,2,'#a4d1cf');
-    }
-
     paving(ctx,131,171,view);
     if(name==='taxi') companyEntrance(ctx);
     else if(name==='safe') apartmentEntrance(ctx,night);
@@ -990,7 +986,7 @@
     for(const seat of carriageBenches[0].seats) {
       const x=seat.x-32;
       bevel(ctx,x,16,65,36,'#8f9caa','#bcbdc3');
-      rect(ctx,x+3,19,59,28,'#525b79');
+      rect(ctx,x+3,19,59,28,'#9fd2f6');
       rect(ctx,seat.x,19,2,29,'#9aa1ad');
     }
     for(const y of [53,137]){
@@ -1014,18 +1010,31 @@
     ctx.imageSmoothingEnabled=false;
     ctx.drawImage(carriageStatic(),0,0);
     const t=reducedMotion ? 0 : elapsed/1000;
-    for(const [i,seat] of carriageBenches[0].seats.entries()){
-      const x=seat.x-29;
-      ctx.save();ctx.beginPath();ctx.rect(x,19,59,28);ctx.clip();
-      rect(ctx,x,19,59,28,'#546786');
-      for(let j=0;j<7;j++){
-        const ax=x+((i*19+j*14-t*59)%88+88)%88-14;
-        rect(ctx,ax,25+rnd(j+i*9)*12,9,26,'#344662');
-        rect(ctx,ax+2,32+j%3*4,3,1,'#d8b5ae96');
+    ctx.save(); ctx.beginPath();
+    for(const seat of carriageBenches[0].seats) ctx.rect(seat.x-29,19,59,28);
+    ctx.clip();
+    const [zenith,middle,horizon,far,near]=windows[5];
+    const morning=ctx.createLinearGradient(0,19,0,47);
+    morning.addColorStop(0,zenith); morning.addColorStop(.55,middle); morning.addColorStop(1,horizon);
+    ctx.fillStyle=morning; ctx.fillRect(70,19,282,28);
+    for(let layer=0;layer<2;layer++) {
+      const pitch=layer?22:30, distance=t*(layer?59:24);
+      const first=Math.floor((70+distance)/pitch)-1, last=Math.ceil((352+distance)/pitch)+1;
+      for(let block=first;block<last;block++) {
+        const x=block*pitch-distance, width=layer?14+Math.floor(rnd(block+81)*5):22;
+        const height=(layer?8:5)+Math.floor(rnd(block+layer*73)*10), roof=47-height;
+        rect(ctx,x,roof,width,height,layer?near:far);
+        rect(ctx,x+2,roof-1,width-4,1,layer?'#9cb4cc':'#b5c8dc');
+        if(layer) for(let y=roof+3;y<45;y+=5) for(let pane=x+3;pane<x+width-2;pane+=5) {
+          rect(ctx,pane,y,2,2,'#bfd2e0');
+        }
       }
+    }
+    ctx.restore();
+    for(const seat of carriageBenches[0].seats) {
+      const x=seat.x-29;
       rect(ctx,x+29,19,2,28,'#91adbf');
       rect(ctx,x,43,59,2,'#9fb8cf77');
-      ctx.restore();
     }
     for(const [i,seat] of seats.entries()){
       const {x,y}=seat;
@@ -1306,6 +1315,7 @@
       rect(g,x+4,36,6,154,'#a59bb7'); rect(g,x+18,38,6,152,'#464e76');
       rect(g,x,190,28,8,'#505779'); rect(g,x+2,190,24,2,'#b7a7bf');
     }
+    g.save(); g.translate(0,50);
     rect(g,377,64,151,8,'#222c45'); rect(g,379,64,147,3,'#9997b0');
     rect(g,381,68,143,4,'#585671');
     for(const x of [385,513]) {
@@ -1324,26 +1334,25 @@
     rect(g,497,54,13,8,'#a18bb1'); rect(g,497,54,13,2,'#cab2cf');
     rect(g,502,46,3,8,'#74a49f'); rect(g,499,45,4,4,'#84b2a7');
     rect(g,505,42,4,5,'#9bbfbc');
+    g.restore();
     g.save(); g.translate(695,64); g.scale(2.5,3.5);
     framedPrint(g,0,0,'#688697');
     g.restore();
-    rect(g,45,268,18,122,'#222c45'); rect(g,48,270,12,116,'#57556e');
-    rect(g,49,271,4,111,'#9992ad'); rect(g,57,273,3,111,'#3d3e59');
+    rect(g,45,268,18,130,'#222c45'); rect(g,48,270,12,124,'#57556e');
+    rect(g,49,271,4,122,'#9992ad'); rect(g,57,273,3,120,'#3d3e59');
+    rect(g,48,394,12,2,'#383c58');
     rect(g,43,265,22,9,'#222c45'); rect(g,45,266,18,4,'#b3b0c1');
     rect(g,46,271,16,3,'#73718d');
     rect(g,60,323,493,23,'#394761');
     rect(g,63,324,487,16,'#b4bfd3'); rect(g,66,325,480,4,'#dbe1e5');
     rect(g,66,330,480,2,'#c3cbd7');
     rect(g,67,338,479,4,'#7b8dab'); rect(g,68,336,477,2,'#a1b1cd');
-    rect(g,59,346,495,27,'#222c45'); rect(g,63,348,487,6,'#918ba7');
-    rect(g,65,355,483,13,'#57556e'); rect(g,72,358,468,2,'#73718d');
-    rect(g,65,355,4,13,'#a19ab2'); rect(g,538,355,10,13,'#383c58');
+    rect(g,59,346,495,32,'#222c45'); rect(g,63,348,487,6,'#918ba7');
+    rect(g,65,355,483,18,'#57556e'); rect(g,72,358,468,2,'#73718d');
+    rect(g,65,355,4,18,'#a19ab2'); rect(g,538,355,10,18,'#383c58');
+    rect(g,65,373,483,3,'#383c58'); rect(g,63,376,487,2,'#73718d');
     for(let x=84;x<530;x+=62) {
       rect(g,x,362,30,2,'#b8adca35'); rect(g,x+14,366,20,2,'#282e4945');
-    }
-    for(const x of [70,524]) {
-      rect(g,x,372,16,30,'#222c45'); rect(g,x+3,373,10,24,'#57556e');
-      rect(g,x+3,374,3,22,'#918ba7');
     }
     poly(g,[[118,317],[126,311],[196,311],[210,316],[212,325],[120,325]],'#596585');
     poly(g,[[122,317],[129,313],[195,313],[206,317],[207,322],[123,322]],'#c3cbd7');
@@ -1475,8 +1484,9 @@
     ctx.drawImage(alarmHead(progress<.42),-60.4-10*progress,-131.8+4*progress,140.8,74.8);
     ctx.restore();
     alarmQuilt(ctx,progress);
-    rect(ctx,545,302,17,88,'#222c45'); rect(ctx,548,305,11,79,'#57556e');
-    rect(ctx,549,306,3,77,'#9992ad'); rect(ctx,542,298,22,8,'#222c45');
+    rect(ctx,545,302,18,96,'#222c45'); rect(ctx,548,305,12,89,'#57556e');
+    rect(ctx,549,306,3,87,'#9992ad'); rect(ctx,548,394,12,2,'#383c58');
+    rect(ctx,542,298,22,8,'#222c45');
     rect(ctx,544,299,18,4,'#b3b0c1');
     if(progress<.86) {
       ctx.globalAlpha=(1-progress/.86)*.8;
@@ -1705,10 +1715,6 @@
     rect(ctx,253,77,7,7,outline);
     rect(ctx,254,78,5,5,waiting||Math.sin(t*5)>-.2?panelColor:'#7d8ca5');
     pixels(ctx,183,16,['.1.','11.','.1.','.1.','111'],{1:'#c5e4dd'},1);
-    if(waiting&&open===0) {
-      const dots=1+Math.floor(t*3)%3;
-      for(let i=0;i<dots;i++) rect(ctx,191+i*3,19,1,1,'#a0bdc8');
-    }
     if(preview===1||stairs) {
       rect(ctx,302,29,77,2,'#a0d7ce');
       light(ctx,341,113,43,24,'#9cd4da99',.44);
@@ -1933,6 +1939,12 @@
     return canvas;
   }
 
+  function rasterBounds(view,step=1) {
+    const x=Math.floor(view.x/step+1e-8)*step, y=Math.floor(view.y/step+1e-8)*step;
+    return {x,y,width:Math.ceil((view.x+view.width)/step-1e-8)*step-x,
+      height:Math.ceil((view.y+view.height)/step-1e-8)*step-y};
+  }
+
   function create(host,onReady,onError) {
     if(typeof window.p5!=='function') { onError('게임 화면을 시작할 수 없어요.'); return null; }
     const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -2008,12 +2020,16 @@
           ctx.imageSmoothingEnabled=false;
           const left=(viewWidth-W)/2, top=(viewHeight-coreHeight)/2;
           const view={x:-left,y:-top,width:viewWidth,height:viewHeight};
-          const alarmScale=800/W;
-          const background=alarmScene?drawAlarmCutscene(info.stage==='after-alarm'?1:0,t*1000,{
-            x:view.x*alarmScale,y:view.y*alarmScale,width:view.width*alarmScale,height:view.height*alarmScale
-          }):staticScene(info.name,info.night,view);
-          ctx.drawImage(background,0,0,viewWidth,viewHeight);
-          if(!alarmScene) {
+          if(alarmScene) {
+            const alarmScale=800/W;
+            const roomPixels=rasterBounds({x:view.x*alarmScale,y:view.y*alarmScale,
+              width:view.width*alarmScale,height:view.height*alarmScale},2);
+            const bedroom=drawAlarmCutscene(info.stage==='after-alarm'?1:0,t*1000,roomPixels);
+            ctx.drawImage(bedroom,roomPixels.x/alarmScale-view.x,roomPixels.y/alarmScale-view.y,
+              roomPixels.width/alarmScale,roomPixels.height/alarmScale);
+          } else {
+            const scenePixels=rasterBounds(view);
+            ctx.drawImage(staticScene(info.name,info.night,scenePixels),scenePixels.x-view.x,scenePixels.y-view.y);
             ctx.save(); ctx.translate(left,top);
             const digging=info.screen==='dig';
             const progress=digging&&finishedDigs<requestedDigs?digAge/digDuration:-1;
