@@ -83,7 +83,7 @@
     if (storyState.beerCompleted) endingText = helpedJisoo ? '잔을 내려놓는데 전화가 울렸다.\n지수다.' : '씻고 맥주 한 캔.\n오늘도 끝.';
     return {
       id: 'safe', title: workedLate ? '퇴근 완료' : '무사 퇴근',
-      subtitle: helpedJisoo && storyState.beerCompleted ? '내일은 좀 괜찮을지도.' : '',
+      subtitle: helpedJisoo && storyState.beerCompleted ? '내일 출근은 좀 설레겠네.' : '',
       scene: 'safe', stress: storyState.stress, text: endingText,
       ...(helpedJisoo && storyState.beerCompleted ? { call: { name: '지수', line: '내일 점심 같이 먹을래?' } } : {})
     };
@@ -188,7 +188,7 @@
         if (storyState.stage === 'home') enterChoice('elevator');
         else if (storyState.stage === 'wait-elevator') {
           moved('result', 'after-elevator',
-            frame('taxi', '나', '길까지 막히더니…\n택시 타고도 결국 지각이네.', { sfx: 'door', tone: 'tense' }),
+            frame('taxi', '나', '택시비까지 썼는데… 결국 지각이네.', { sfx: 'door', tone: 'tense' }),
             '09:16', '출근길', '회사로 들어간다');
         } else if (storyState.stage === 'after-elevator') {
           if (storyState.flags.route === 'taxi') enterChoice('question'); else enterMini('train');
@@ -263,7 +263,7 @@
       if (storyState.paused || storyState.screen !== 'mini' || typeof success !== 'boolean' || !storyState.mini) return false;
       const kind = storyState.mini.kind;
       if (storyState.miniResults[kind] !== null) return false;
-      const resultClocks = { alarm: success ? '07:32' : '07:37', train: '08:50', typing: '11:00', revision: '17:20', escape: '18:00' };
+      const resultClocks = { alarm: success ? '07:32' : '07:50', train: '08:50', typing: '11:00', revision: '17:20', escape: '18:00' };
       storyState.clock = resultClocks[kind];
       storyState.miniResults[kind] = success;
       const deltas = { alarm: success ? -5 : 15, train: success ? -5 : 20, typing: success ? -5 : 20, revision: success ? -5 : 20, escape: success ? -20 : 50 };
@@ -1153,6 +1153,9 @@
         }
         keyboard.addEventListener('keydown', event => playerKey(event, true), options);
         keyboard.addEventListener('keyup', event => playerKey(event, false), options);
+        const pad = query('.escape-pad');
+        pad.addEventListener('touchstart', event => event.preventDefault(), { passive:false });
+        for (const type of ['contextmenu', 'selectstart']) pad.addEventListener(type, event => event.preventDefault());
         root.querySelectorAll('[data-move]').forEach(button => {
           const direction = button.dataset.move;
           button.addEventListener('pointerdown', event => {
@@ -1372,6 +1375,7 @@
     confirm: $('confirm-dialog'), cases: $('case-dialog'), name: $('name-dialog'), intro: $('intro-dialog'), worldFrame: document.querySelector('.world-frame'), dayTrack: $('day-track')
   };
   const mobileDayMedia = window.matchMedia('(max-width:1000px) and (hover:none) and (pointer:coarse)');
+  const desktopDayMedia = window.matchMedia('(min-width:1001px)');
   let game, state, art, mini = null, miniKey = '', screenKey = '';
   let saved = null, savedAt = 0, pendingMini = null, reports = {};
   let callKey = '', digCount = 0, beerCount = 0, previousClock = performance.now();
@@ -1718,11 +1722,6 @@
   function renderProp(frame) {
     els.prop.replaceChildren(); els.prop.hidden = true;
     if (!frame) return;
-    if (frame.scene === 'taxi') {
-      const taxiReceipt = document.createElement('div'); taxiReceipt.className = 'taxi-receipt';
-      const fareComment = document.createElement('p'); fareComment.className = 'taxi-note'; fareComment.textContent = '택시비만 날렸네.';
-      taxiReceipt.append(fareComment); els.prop.append(taxiReceipt); els.prop.hidden = false; return;
-    }
     if (!frame.message) return;
     const box = document.createElement('div'); box.className = 'message-prop';
     const from = document.createElement('p'); from.className = 'prop-from'; from.textContent = frame.message.from || '메시지';
@@ -1830,7 +1829,7 @@
       const delta = entry.actualDelta;
       addRow(label, (delta > 0 ? '+' : '') + delta);
     });
-    $('receipt-ending').textContent = s.ending.title;
+    $('receipt-ending').textContent = window.BossOutcome.receiptLabel(s.ending.id, s.flags.leftOnTime === false);
     $('receipt-relationship').hidden = !window.BossOutcome.relationship(s.flags.helped === true, s.ending.id);
     window.EndingCard?.prepare({
       name: playerName || '나', ending: s.ending.id, stress: s.stress, clock: s.clock,
@@ -2123,7 +2122,7 @@
   function updateDayTrack() {
     const track = els.dayTrack;
     track.hidden = true;
-    if (!ready || !mobileDayMedia.matches || state.paused || document.querySelector('dialog[open]') || !['choice', 'result', 'mini-ready', 'mini', 'mini-result'].includes(state.screen)) return;
+    if (!ready || (!mobileDayMedia.matches && !desktopDayMedia.matches) || state.paused || document.querySelector('dialog[open]') || !['choice', 'result', 'mini-ready', 'mini', 'mini-result'].includes(state.screen)) return;
     const stages = { home:0, 'after-alarm':0, elevator:1, 'wait-elevator':1, 'after-elevator':1,
       question:2, 'after-question':2, help:2, 'after-help':2, 'coffee-offer':3, 'after-coffee':3 };
     const step = ['mini-ready', 'mini', 'mini-result'].includes(state.screen) && state.mini ? kinds.indexOf(state.mini.kind) : stages[state.stage];
@@ -2140,12 +2139,20 @@
     if (!player.getAttribute('src')) player.src = window.BossArtwork.sprite('player');
     track.hidden = false;
     const bounds = track.getBoundingClientRect();
+    if (desktopDayMedia.matches) {
+      const home = $('home-button').getBoundingClientRect();
+      const controls = document.querySelector('.top-controls').getBoundingClientRect();
+      const topbar = document.querySelector('.topbar').getBoundingClientRect();
+      if (bounds.left < home.right + 24 || bounds.right > controls.left - 24 || bounds.top < topbar.top || bounds.bottom > topbar.bottom) track.hidden = true;
+      return;
+    }
     const viewportBottom = window.visualViewport ? window.visualViewport.height + window.visualViewport.offsetTop : window.innerHeight;
     if (bounds.top < contentBottom + 16 || bounds.bottom > viewportBottom) track.hidden = true;
   }
   window.addEventListener('resize', () => fitLayout());
   window.visualViewport?.addEventListener('resize', () => fitLayout());
   mobileDayMedia.addEventListener('change', () => fitLayout());
+  desktopDayMedia.addEventListener('change', () => fitLayout());
   if (window.ResizeObserver) {
     const dayTrackObserver = new ResizeObserver(updateDayTrack);
     dayTrackObserver.observe($('mini-inner'));

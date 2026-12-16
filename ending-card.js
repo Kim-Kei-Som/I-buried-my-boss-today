@@ -107,8 +107,8 @@
     const accent = ({ great: '#4a8866', good: '#4a8866', mid: '#5476a5', edge: '#a67a36', worst: '#9f514f' })[rating.id];
     const tint = ({ great: '#e8f4ea', good: '#e8f4ea', mid: '#e5edf8', edge: '#f6e7bf', worst: '#f2dcd1' })[rating.id];
     const date = new Date(result.playedAt + 9 * 3600000).toISOString().slice(0, 10).replace(/-/g, '.');
-    const ending = buried ? '상사를 묻었다' : result.late ? '퇴근 완료' : '무사 퇴근';
-    const caption = buried ? '오늘은 여기까지.' : called ? '내일은 좀 괜찮을지도.' : exhausted ? '퇴근은 퇴근이다.' : '씻고 맥주 한 캔. 오늘도 끝.';
+    const ending = window.BossOutcome.receiptLabel(result.ending, result.late);
+    const caption = buried ? '오늘은 여기까지.' : called ? '내일 출근은 좀 설레겠네.' : exhausted ? '퇴근은 퇴근이다.' : '씻고 맥주 한 캔. 오늘도 끝.';
     const stamp = rating.stamp;
     const text = (line, x, y, font, color = ink) => {
       paint.font = font; paint.fillStyle = color; paint.fillText(line, x, y);
@@ -206,7 +206,7 @@
     const imageUrl = URL.createObjectURL(blob);
     const filename = `monday-ending-${date.replace(/\./g, '')}.png`;
     currentCard = { blob, imageUrl, filename, profile, address };
-    preview.src = imageUrl; preview.alt = `${profile.name}의 ${profile.ending === 'safe' ? '퇴근' : '엔딩'} 인증 카드`;
+    preview.src = imageUrl; preview.alt = `${profile.name}의 오늘의 영수증`;
     preview.hidden = false; openButton.disabled = downloadButton.disabled = false;
     qrCanvas.hidden = !matrix;
     if (matrix) drawQr(qrCanvas, matrix);

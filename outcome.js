@@ -11,6 +11,9 @@
       if (endingId === 'burial') return { id: 'worst', stamp: '상사를 묻었다', verdict: '선을 넘어 버렸다.' };
       return ratings.find(rating => score < rating.max) || ratings[ratings.length - 1];
     },
+    receiptLabel(endingId, late = false) {
+      return endingId === 'burial' ? '참다 참다 터졌다' : late ? '퇴근 완료' : '무사 퇴근';
+    },
     relationship(helped, endingId) {
       return helped && endingId !== 'burial' ? { icon: '♥', label: '직장 동료와 썸 시작' } : null;
     }
