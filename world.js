@@ -1014,7 +1014,7 @@
     ctx.restore();
   }
   const beerTv={x:43,y:81,width:78,height:43};
-  const beerCoaster={x:214,y:158};
+  const beerCoaster={x:201,y:155};
 
   function beerRoomWindow(ctx) {
     bevel(ctx,122,18,195,85,'#455472','#7988a7');

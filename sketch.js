@@ -960,10 +960,10 @@
           </div>
           <footer class="mini-feedback">
             <p class="mini-live" role="status" aria-live="polite"></p>
-            <p class="mini-instruction">노란 테두리 안을 계속 클릭하세요. ‘5분만 더’를 누르면 잠 깨기 게이지 20%와 남은 시간 1초를 잃습니다.</p>
+            <p class="mini-instruction"><span>노란 테두리 안을 계속 클릭하세요.</span><span class="alarm-penalty-note">‘5분만 더’를 누르면 게이지 20%와 시간 1초를 잃습니다.</span></p>
           </footer>`;
         const hit = query('.wake-hit'), room = query('.alarm-room'), words = query('.wake-words');
-        const WORDS = ['으…', '눈 떠!', '일어나!', '지각이다!', '출근…', '정신 차려!', '으차!'];
+        const WORDS = ['으…', '눈 떠!', '일어나!', '벌써 아침?', '출근…', '정신 차려!', '으차!'];
         let wordCount = 0;
         hit.addEventListener('click', event => {
           const box = room.getBoundingClientRect(), hitBox = hit.getBoundingClientRect();
@@ -1192,7 +1192,14 @@
         query('.wake-meter')?.setAttribute('aria-valuenow', String(model.wake));
       } else if (kind === 'typing') renderTyping();
       else if (kind === 'revision') {
-        text(query('.mini-revision-count'), '수정 ' + model.completed + ' / ' + model.total);
+        const revisionCount = query('.mini-revision-count');
+        const justCorrected = revisionCount.dataset.completed !== undefined && model.completed > Number(revisionCount.dataset.completed);
+        text(revisionCount, '수정 ' + model.completed + ' / ' + model.total);
+        if (justCorrected) {
+          revisionCount.classList.remove('is-updated'); void revisionCount.offsetWidth;
+          revisionCount.classList.add('is-updated');
+        }
+        revisionCount.dataset.completed = model.completed;
         cellButtons.forEach((button, i) => {
           const fixed = model.correctedSlots.includes(i), wrong = model.wrongSlots.includes(i);
           button.classList.toggle('is-fixed', fixed); button.classList.toggle('is-checked', wrong);
@@ -1304,7 +1311,7 @@
   const storyScreens = ['choice', 'result', 'mini-ready', 'mini-result'];
   const kinds = ['alarm', 'train', 'typing', 'revision', 'escape'];
   const miniCopy = {
-    alarm: { title: '잠 깨기', context: '월요일 아침', controls: '7초', input: '마우스 클릭', guide: '이대로 자면 지각이다. 얼른 일어나자!', note: '노란 테두리 안을 계속 클릭하세요. ‘5분만 더’를 누르면 잠 깨기 게이지 20%와 남은 시간 1초를 잃습니다.', start: '일어나기', timer: '남은 시간' },
+    alarm: { title: '잠 깨기', context: '월요일 아침', controls: '7초', input: '마우스 클릭', guide: '노란 테두리 안을 계속 클릭하세요.', note: '‘5분만 더’를 누르면 게이지 20%와 시간 1초를 잃습니다.', start: '일어나기', timer: '남은 시간' },
     train: { title: '빈자리 사수', context: '출근길', controls: '15초', input: '마우스 클릭', guide: '회사까지는 앉아서 가자.', note: '빈자리가 나면 클릭하세요. 사람이 앉은 자리를 잘못 누르면 남은 시간 2초를 잃습니다.', start: '자리 잡기', timer: '도착까지' },
     typing: { title: '자료 작성', context: '오전 업무', controls: '30초', input: '키보드 입력', guide: '예시대로 써서 부장님께 보내자.', note: '세 문장을 입력하고 Enter로 전송하세요. 띄어쓰기와 마침표도 맞춰 주세요.', start: '작성 시작', timer: '제출까지' },
     revision: { title: '자료 수정', context: '오후 업무', controls: '15초', input: '마우스 클릭', guide: '기준표랑 다른 곳만 고쳐서 보내자.', note: '고칠 필요 없는 곳을 잘못 누르면 남은 시간 2초를 잃습니다.', start: '수정 시작', timer: '마감까지' },
@@ -2226,13 +2233,21 @@
   }, { passive: true, capture: true });
   function autoReset() {
     lastActivityAt = Date.now();
+    ready = false;
     for (const dialog of document.querySelectorAll('dialog')) if (dialog.open) closeDialog(dialog);
     if (location.hash?.startsWith('#ending=')) history.replaceState(null, '', location.pathname + location.search);
     confirmAction = null; wasPaused = false;
     pendingMini = null; digCount = 0; beerCount = 0; reports = {};
     resumeBefore(() => game.restart());
-    saved = null; remove(SAVE_KEY); menuStatus();
-    $('start-button').focus();
+    saved = null;
+    try {
+      for (let index = localStorage.length - 1; index >= 0; index--) {
+        const key = localStorage.key(index);
+        if (key && key.startsWith('boss-p5-')) localStorage.removeItem(key);
+      }
+    } catch (_) {}
+    menuStatus();
+    location.reload();
   }
   setInterval(() => {
     if (!ready) return;
