@@ -1,3 +1,5 @@
+<img width="1672" height="941" alt="나는 오늘 상사를 묻었다 readme" src="https://github.com/user-attachments/assets/5e9cff92-0c94-4281-9d5e-ea166cfd77eb" />
+
 # 나는 오늘 상사를 묻었다
 
 정보문화기술입문 팀 프로젝트 · 선택지와 미니게임으로 진행하는 직장인 일상 게임
@@ -101,44 +103,26 @@ HTML·CSS·JavaScript로 화면과 게임 상태를 구성했다. 배경과 캐�
 
 기상·맥주·삽질 등의 움직임은 GIF 재생이 아니라 코드로 그리는 애니메이션이다. 진행 저장은 브라우저 내부에서 처리하고, QR의 결과 정보는 주소에 담는다. 별도의 서버 데이터베이스는 사용하지 않는다.
 
-## 7. 외부 코드·리소스 출처
+## 7. 팀원별 역할
 
-### 라이브러리와 글꼴
-
-| 사용 대상 | 가져온 곳·제작자 | 프로젝트에서 사용한 부분 | 라이선스 |
-| --- | --- | --- | --- |
-| p5.js v1.10.0 | [p5.js 공식 사이트](https://p5js.org/) · [공식 레퍼런스](https://p5js.org/reference/) | 화면 그리기와 반복 렌더링에 사용. 로컬 파일: `libraries/p5.min.js` | LGPL 2.1 · [원문](licenses/LICENSE-p5.txt) |
-| QRCode 인코더 | Kazuhiko Arase · [원 프로젝트](https://github.com/kazuhikoarase/qrcode-generator) · [qrcode-terminal의 vendor/QRCode](https://github.com/gtanner/qrcode-terminal/tree/master/vendor/QRCode) | `qrcode-terminal` 0.12.0에 포함된 QR 인코더를 브라우저에서 사용하도록 묶고 URL 입력 인터페이스를 추가. QR 인코딩 알고리즘은 유지. 로컬 파일: `libraries/qrcode.js` | 해당 QR 인코더는 MIT · [원문](licenses/LICENSE-QRCode.txt) |
-| Galmuri | Lee Minseo(quiple) · [공식 배포처](https://quiple.dev/font/galmuri) | 픽셀 글꼴. Galmuri11·Galmuri11 Bold·Galmuri14 사용 | SIL OFL 1.1 · [원문](licenses/OFL-Galmuri.txt) |
-| SUIT | SUNN · [배포처](https://sun.fo/suit/) | 안내와 일반 UI의 가독성을 위한 글꼴. Regular·Medium·Bold 사용 | SIL OFL 1.1 · [원문](licenses/OFL-SUIT.txt) |
-
-### 이미지와 음악
-
-| 파일·대상 | 사용 내용 | 제작·출처 기록 |
+| 이름 | 역할 | 담당 내용 |
 | --- | --- | --- |
-| `assets/images/monday-actors.png` | 기본 캐릭터 이미지 | 기존 프로젝트에 포함되어 있던 파일. 팀 내 확인 내용으로는 AI 제작으로 추정되나, 생성 도구·제작자는 확인되지 않았다. |
-| `assets/audio/monday-bgm.mp3` | 배경음악 | 기존 프로젝트에 포함되어 있던 파일. 팀 내 확인 내용으로는 AI 제작으로 추정되나, 생성 도구·제작자는 확인되지 않았다. |
-| `world.js`의 배경·동작 | 방·사무실 등 배경과 기상·엔딩 연출 | 팀에서 정한 구도와 수정 요구를 바탕으로 ChatGPT를 활용해 그리기 코드를 작성·수정했다. 기본 캐릭터 PNG의 출처는 위 항목과 같다. |
+| 김성철 | 기획·제작 총괄 | 게임 콘셉트 및 흐름 등 상세 내용 기획, 기본 디자인 및 대사 구현, 최종 검토 및 수정 |
+| 박서영 | 디자이너 | 게임 내 필요 이미지 추가 디자인 및 제작, 일부 디자인 요소 검토 및 수정 |
+| 이충원 | 개발자 | 게임 기획 구현 코딩, 수정 사항 논의 및 수정 사항 반영 |
+| 표혜림 | 개발자 | 게임 기획 구현 코딩, 수정 사항 논의 및 수정 사항 반영 |
 
-이미지·음악 두 파일의 AI 제작 여부와 사용 도구는 원 제작 팀원의 확인이 필요한 상태다. 확인되지 않은 도구명이나 제작자를 임의로 기재하지 않았다.
+## 8. 참고 자료 및 리소스
 
-문서 구성은 과목 내 공유된 타 팀 README 7종을 참고했다. 다른 팀의 게임 설명이나 구현 코드는 가져오지 않고, 우리 게임의 현재 파일과 제작 과정에 맞춰 내용을 작성했다.
+| 사용 대상 | 출처 | 활용 | 라이선스 |
+| --- | --- | --- | --- |
+| p5.js v1.10.0 | [p5.js](https://p5js.org/) | 게임 화면 렌더링 | LGPL 2.1 · [원문](licenses/LICENSE-p5.txt) |
+| QRCode 인코더 | Kazuhiko Arase · [qrcode-terminal 내 QRCode](https://github.com/gtanner/qrcode-terminal/tree/master/vendor/QRCode) | QR 코드 생성. 0.12.0에 포함된 인코더를 브라우저용으로 조정 | MIT · [원문](licenses/LICENSE-QRCode.txt) |
+| Galmuri | Lee Minseo(quiple) · [배포처](https://quiple.dev/font/galmuri) | 게임 글꼴 | SIL OFL 1.1 · [원문](licenses/OFL-Galmuri.txt) |
+| SUIT | SUNN · [배포처](https://sun.fo/suit/) | 안내 및 일반 UI 글꼴 | SIL OFL 1.1 · [원문](licenses/OFL-SUIT.txt) |
 
-## 8. ChatGPT 활용 내역
+캐릭터 이미지와 배경음악은 기존 프로젝트에 포함된 `assets/images/monday-actors.png`, `assets/audio/monday-bgm.mp3`를 사용했다.
 
-**사용 도구: [ChatGPT — OpenAI](https://chatgpt.com/)**
+## 9. AI 활용
 
-ChatGPT는 코드 전반의 초안 작성, 기능 구현, 수정, 오류 분석과 디버깅에 활용했다. 팀에서 기획과 수정 방향을 제시하고, 생성된 화면과 게임을 플레이하며 대사·수치·배치·동작을 반복해서 조정했다.
-
-| 활용 범위 | 구체적으로 활용한 부분 |
-| --- | --- |
-| 이야기·미니게임 코드 | `sketch.js`의 이야기 진행, 선택지 분기, 스트레스 계산, 알람·지하철·타자·자료 수정·칼퇴 미니게임 구현과 수정 |
-| 화면 구성 | `index.html`·`style.css`의 UI 구조, 화면 비율, 하단 대사창, 타이머, 글꼴 굵기, 버튼과 테두리 발광 효과 조정 |
-| 배경·인터랙션 | `world.js`의 Canvas 배경 그리기, 캐릭터 배치, 알람시계·이불·맥주·삽질 모션 등 장면 연출 코드 작성과 수정 |
-| 결과 표시 | `outcome.js`의 다섯 스트레스 구간과 동료 이벤트 표시 규칙 정리 |
-| 저장·공유 | `ending-card.js`의 인증 카드 구성, PNG 저장, Web Share 연동, 결과 주소의 인코딩·복원, QR 표시 코드 작성과 수정 |
-| 외부 코드 연동 | 공개 QR 인코더를 브라우저용으로 묶고 게임에 연결하는 작업. 원 인코더의 제작자·출처·라이선스는 위에 별도로 기록 |
-| 사용 편의와 오류 수정 | 이름 입력, 이어하기, 장면 선택, 미조작 초기화, 사운드 제어, 화면 넘침과 충돌·추적 동작 등의 문제 분석·수정 |
-| 문장·문서 | 대사와 게임 안내 문구의 초안·수정안, 프로젝트 설명과 README 구성·작성 |
-
-팀은 인턴 경험을 바탕으로 한 기획, 이야기와 선택지의 방향, 스트레스 규칙과 난이도, 화면의 시각적 방향을 정했다. 플레이 테스트에서 나온 의견을 검토하고, 어떤 수정안을 적용할지 결정하는 과정에도 참여했다.
+먼저 기획 및 디자인 방향을 팀 내 논의를 통해 확정한 뒤, 해당 내용 구현에 한정해 [ChatGPT(OpenAI)](https://chatgpt.com/)를 활용했다. 이후, 수정 사항 반영 및 디버깅 등 오류 검토에 추가적으로 활용했다.
