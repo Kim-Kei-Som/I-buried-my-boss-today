@@ -690,6 +690,13 @@
       clearTimeout(snoozeFeedbackTimer);
       snoozeFeedbackTimer = setTimeout(() => { room.classList.remove('is-mistake'); snoozeFeedbackTimer = null; }, 650);
     }
+    function flashRevisionCorrected(index) {
+      const sheet = query('.revision-sheet'), correctedRow = cellButtons[index];
+      if (!sheet || !correctedRow) return;
+      sheet.classList.remove('is-correct-flash'); void sheet.offsetWidth;
+      sheet.classList.add('is-correct-flash');
+      correctedRow.classList.add('is-fresh-correction');
+    }
     function finish(success) {
       if (model.status !== 'playing' || completedCallback || destroyed) return false;
       model.status = success ? 'won' : 'lost'; releaseControls();
@@ -766,6 +773,7 @@
         const cell = model.cells[index];
         if (cell.expected !== cell.value) {
           model.correctedSlots.push(index); model.completed = model.correctedSlots.length;
+          flashRevisionCorrected(index);
           onFeedback('correct'); setMessage(`수정 완료 (${model.completed}/${model.total})`);
           if (model.completed === model.total) { setMessage('수정본 보냈다.'); return finish(true); }
         } else {
@@ -918,7 +926,7 @@
           </div>
           <footer class="mini-feedback">
             <p class="mini-live" role="status" aria-live="polite"></p>
-            <p class="mini-instruction">빈자리가 나면 클릭하세요. 사람이 앉은 자리를 잘못 누르면 남은 시간 2초를 잃습니다.</p>
+            <p class="mini-instruction"><span class="mini-control-line">빈자리가 나면 클릭하세요.</span><span class="mini-rule-line">사람이 앉은 자리를 잘못 누르면 남은 시간 2초를 잃습니다.</span></p>
           </footer>`;
         const grid = query('.mini-seat-grid');
         seatButtons = window.BossArtwork.seats.map(({ x, y, w, h }, i) => {
@@ -960,7 +968,7 @@
           </div>
           <footer class="mini-feedback">
             <p class="mini-live" role="status" aria-live="polite"></p>
-            <p class="mini-instruction"><span>노란 테두리 안을 계속 클릭하세요.</span><span class="alarm-penalty-note">‘5분만 더’를 누르면 게이지 20%와 시간 1초를 잃습니다.</span></p>
+            <p class="mini-instruction"><span class="mini-control-line">노란 테두리 안을 계속 클릭하세요.</span><span class="mini-rule-line alarm-penalty-note">‘5분만 더’를 누르면 게이지 20%와 시간 1초를 잃습니다.</span></p>
           </footer>`;
         const hit = query('.wake-hit'), room = query('.alarm-room'), words = query('.wake-words');
         const WORDS = ['으…', '눈 떠!', '일어나!', '벌써 아침?', '출근…', '정신 차려!', '으차!'];
@@ -1005,7 +1013,7 @@
           </section>
           <footer class="mini-feedback">
             <p class="mini-live" role="status" aria-live="polite"></p>
-            <p class="mini-instruction" id="typing-instructions"><kbd>Enter</kbd>로 전송 <span>띄어쓰기와 마침표도 확인하세요.</span></p>
+            <p class="mini-instruction" id="typing-instructions"><span class="mini-control-line">입력을 마치면 <kbd>Enter</kbd>로 전송하세요.</span><span class="mini-rule-line">띄어쓰기와 마침표도 확인하세요.</span></p>
           </footer>`;
         inputNode = query('.mini-typing-input');
         inputNode.addEventListener('compositionstart', () => { if (active()) composing = true; });
@@ -1043,8 +1051,13 @@
           </section>
           <footer class="mini-feedback">
             <p class="mini-live" role="status" aria-live="polite"></p>
-            <p class="mini-instruction">기준표와 다른 값만 눌러 고치세요. 고칠 필요 없는 곳을 잘못 누르면 남은 시간 2초를 잃습니다.</p>
+            <p class="mini-instruction"><span class="mini-control-line">기준표와 다른 값만 눌러 고치세요.</span><span class="mini-rule-line">고칠 필요 없는 곳을 잘못 누르면 남은 시간 2초를 잃습니다.</span></p>
           </footer>`;
+        const revisionSheet = query('.revision-sheet');
+        revisionSheet.addEventListener('animationend', event => {
+          if (event.animationName === 'revision-sheet-correct' && event.target === revisionSheet) revisionSheet.classList.remove('is-correct-flash');
+          if (event.animationName === 'revision-row-correct') event.target.classList.remove('is-fresh-correction');
+        });
         const columns = root.querySelectorAll('.revision-rows');
         cellButtons = model.cells.map((cell, i) => {
           const button = doc.createElement('button'); button.type = 'button'; button.className = 'mini-compare-cell';
@@ -1078,7 +1091,7 @@
           </div>
           <footer class="mini-feedback">
             <p class="mini-live" role="status" aria-live="polite"></p>
-            <p class="mini-instruction"><kbd>방향키</kbd> 또는 <kbd>WASD</kbd>로 이동 <span class="escape-touch-hint">방향 버튼을 누르고 있으면 움직입니다.</span></p>
+            <p class="mini-instruction"><span class="mini-control-line"><kbd>방향키</kbd> 또는 <kbd>WASD</kbd>로 이동<span class="escape-touch-hint"> · 방향 버튼을 길게 눌러도 됩니다.</span></span><span class="mini-rule-line">상사에게 잡히거나 가구에 부딪히면 내 자리로 돌아갑니다.</span></p>
           </footer>`;
         const board = query('.mini-office-board');
         window.BossArtwork.paintOfficeMap(query('.escape-map-art'), BOARD);
@@ -1311,7 +1324,7 @@
   const storyScreens = ['choice', 'result', 'mini-ready', 'mini-result'];
   const kinds = ['alarm', 'train', 'typing', 'revision', 'escape'];
   const miniCopy = {
-    alarm: { title: '잠 깨기', context: '월요일 아침', controls: '7초', input: '마우스 클릭', guide: '노란 테두리 안을 계속 클릭하세요.', note: '‘5분만 더’를 누르면 게이지 20%와 시간 1초를 잃습니다.', start: '일어나기', timer: '남은 시간' },
+    alarm: { title: '잠 깨기', context: '월요일 아침', controls: '7초', input: '마우스 클릭', guide: '노란 테두리 안을 계속 눌러 잠에서 깨자.', note: '‘5분만 더’를 누르면 게이지 20%와 시간 1초를 잃습니다.', start: '일어나기', timer: '남은 시간' },
     train: { title: '빈자리 사수', context: '출근길', controls: '15초', input: '마우스 클릭', guide: '회사까지는 앉아서 가자.', note: '빈자리가 나면 클릭하세요. 사람이 앉은 자리를 잘못 누르면 남은 시간 2초를 잃습니다.', start: '자리 잡기', timer: '도착까지' },
     typing: { title: '자료 작성', context: '오전 업무', controls: '30초', input: '키보드 입력', guide: '예시대로 써서 부장님께 보내자.', note: '세 문장을 입력하고 Enter로 전송하세요. 띄어쓰기와 마침표도 맞춰 주세요.', start: '작성 시작', timer: '제출까지' },
     revision: { title: '자료 수정', context: '오후 업무', controls: '15초', input: '마우스 클릭', guide: '기준표랑 다른 곳만 고쳐서 보내자.', note: '고칠 필요 없는 곳을 잘못 누르면 남은 시간 2초를 잃습니다.', start: '수정 시작', timer: '마감까지' },
@@ -1321,7 +1334,7 @@
     stage: $('stage'), title: $('title-screen'), dialogue: $('dialogue'), receipt: $('receipt-screen'), ending: $('ending-screen'), world: $('world-view'),
     mini: $('mini-screen'), dig: $('dig-screen'), beer: $('beer-screen'), heading: $('scene-heading'), choices: $('choices'),
     choiceHeading: $('choice-heading'), prop: $('scene-prop'), pause: $('pause-overlay'),
-    confirm: $('confirm-dialog'), cases: $('case-dialog'), name: $('name-dialog'), intro: $('intro-dialog')
+    confirm: $('confirm-dialog'), cases: $('case-dialog'), name: $('name-dialog'), intro: $('intro-dialog'), worldFrame: document.querySelector('.world-frame')
   };
   let game, state, art, mini = null, miniKey = '', screenKey = '';
   let saved = null, savedAt = 0, pendingMini = null, reports = {};
@@ -1610,6 +1623,9 @@
     write(SAVE_KEY, JSON.stringify(saved));
   }
   function destroyMini() { if (mini) mini.destroy(); mini = null; miniKey = ''; clearPenalty(); els.mini.classList.remove('is-urgent-screen', 'is-warn-screen'); miniProgress.lastSec = null; }
+  els.world.addEventListener('animationend', event => {
+    if (event.animationName === 'revision-clear-flash' && event.target === els.worldFrame) els.world.classList.remove('is-revision-complete');
+  });
   function miniProgress(progress) {
     const c = miniCopy[progress.kind || (state.mini && state.mini.kind)] || miniCopy.train;
     const remaining = Math.max(0, Number(progress.remainingMs) || 0);
@@ -1636,7 +1652,13 @@
       onProgress: miniProgress, onFeedback: (kind, info) => { if (kind === 'penalty') showPenalty(info && info.ms); if (kind === 'ring') ringLevel = (info && info.level) || 0; if (kind === 'wake') wakeLevel = (info && info.level) || 0; sound(kind); },
       onComplete: (success, report) => {
         if (report && typeof report === 'object') reports[config.kind] = report;
-        if (state.screen === 'mini' && canPlay()) game.finishMini(success);
+        if (state.screen === 'mini' && canPlay()) {
+          game.finishMini(success);
+          if (success && config.kind === 'revision' && state.stage === 'after-revision') {
+            els.world.classList.remove('is-revision-complete'); void els.worldFrame.offsetWidth;
+            els.world.classList.add('is-revision-complete');
+          }
+        }
       }
     }));
     mini = runtime; miniKey = key;
@@ -1942,7 +1964,7 @@
     if (state.screen !== 'mini') ringLevel = 0;
     const key = state.screen + ':' + state.sequenceId;
     const changed = key !== screenKey;
-    if (changed) { screenKey = key; }
+    if (changed) { screenKey = key; els.world.classList.remove('is-revision-complete'); }
     let stressEntry = null;
     if (state.screen === 'title') lastHistoryLen = 0;
     else {

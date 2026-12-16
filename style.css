@@ -470,7 +470,13 @@ dialog h2 { font:700 24px/1.4 var(--font-ui); margin-bottom:8px; }
 .mini-typing-match { color:#5b5068; font-size:13px; }
 
 /* 자료 수정: 카드 대신 기준과 내 자료가 한 줄로 이어지는 대조표. */
-.revision-sheet { background:#f4e7d4; border:1px solid #b38f98; color:#3f3246; box-shadow:3px 4px #21192f; }
+.revision-sheet { position:relative; background:#f4e7d4; border:1px solid #b38f98; color:#3f3246; box-shadow:3px 4px #21192f; }
+.revision-sheet::after {
+  content:''; position:absolute; inset:0; z-index:6; border:4px solid #b6ffd0; opacity:0; pointer-events:none;
+  box-shadow:inset 0 0 18px #73e8b85c,0 0 22px #73e8b8b3;
+}
+.revision-sheet.is-correct-flash::after { animation:revision-sheet-correct .48s ease-out; }
+@keyframes revision-sheet-correct { 0%,28% { opacity:1; } 100% { opacity:0; } }
 .revision-sheet-head { display:flex; justify-content:space-between; align-items:center; gap:9px; background:#ead6b4; padding:8px 11px; border-bottom:1px solid #a9878f; }
 .revision-sheet-head h3 { margin:0; font:500 18px/1.35 var(--font-ui); }
 .revision-sheet-head .mini-revision-count {
@@ -502,6 +508,16 @@ dialog h2 { font:700 24px/1.4 var(--font-ui); margin-bottom:8px; }
 .mini-compare-label { white-space:nowrap; }
 .mini-compare-cell.is-fixed { background:#d5e5bc; color:#375344; opacity:1; box-shadow:inset 3px 0 #72977e; }
 .mini-compare-cell.is-fixed .mini-compare-actual b::after { content:' ✓'; color:#45684d; }
+.mini-compare-cell.is-fresh-correction { animation:revision-row-correct .48s ease-out; }
+@keyframes revision-row-correct {
+  0%,30% { background:#b8efa3; box-shadow:inset 4px 0 #299b73,inset 0 0 0 2px #58bf86; }
+  100% { background:#d5e5bc; box-shadow:inset 3px 0 #72977e; }
+}
+.world-view.is-revision-complete .world-frame::after { z-index:5; background:transparent; animation:revision-clear-flash .65s ease-out; }
+@keyframes revision-clear-flash {
+  0%,22% { opacity:1; box-shadow:inset 0 0 0 6px #b6ffd0,inset 0 0 30px #73e8b899; }
+  100% { opacity:0; box-shadow:inset 0 0 0 2px #73e8b800,inset 0 0 0 #73e8b800; }
+}
 .mini-compare-cell.is-checked { background:#e0d6d6; opacity:.77; }
 
 /* 퇴근 미로의 타일, 가구, 출구는 실제 충돌 좌표로 그립니다. */
@@ -1068,12 +1084,9 @@ body { overflow:hidden; }
 #mini-start-button { min-width:122px; min-height:42px; padding:8px 17px; font-size:16px; font-weight:700; }
 .mini-feedback { gap:12px; align-items:baseline; }
 .mini-live { font-size:15px; font-weight:500; line-height:1.6; }
-.mini-instruction { align-self:center; max-width:70%; margin:8px 0 0; padding:0; border:0; background:transparent; color:#c9bdce; font:400 14px/1.6 var(--font-ui); text-align:right; word-break:keep-all; }
+.mini-instruction { display:flex; flex-direction:column; align-items:flex-end; gap:2px; align-self:center; max-width:70%; margin:8px 0 0; padding:0; border:0; background:transparent; color:#c9bdce; font:400 14px/1.6 var(--font-ui); text-align:right; word-break:keep-all; }
 .mini-instruction kbd { display:inline-block; padding:0 5px; border:1px solid #8f8098; border-bottom-width:2px; border-radius:2px; color:#eee3d4; font:500 13px/1.55 var(--font-ui); }
-.mini-alarm .mini-instruction { display:flex; flex-direction:column; align-items:flex-end; gap:2px; }
-.mini-alarm .mini-instruction > span:first-child { color:#e5dce8; font-weight:500; }
-#typing-instructions { display:flex; align-items:center; flex-wrap:wrap; gap:4px 6px; }
-#typing-instructions span { margin-left:8px; color:#aca0b5; }
+.mini-instruction .mini-control-line { color:#e5dce8; font-weight:500; }
 .revision-branch { display:flex; align-items:center; gap:8px; padding:7px 11px; border-bottom:1px solid #b4a497; background:#e1ead7; font-size:14px; line-height:1.5; }
 .revision-branch strong { flex:0 0 auto; color:#3d654f; }
 .revision-branch span { color:#6d675e; }
@@ -1228,8 +1241,7 @@ body { overflow:hidden; }
   #mini-guide-goal { font-size:17px; }
   #mini-guide-warning { font-size:14px; }
   .mini-guide-operation { margin-top:8px; }
-  .mini-instruction { max-width:100%; text-align:left; }
-  #typing-instructions span { margin-left:2px; }
+  .mini-instruction { max-width:100%; text-align:left; align-items:flex-start; }
 }
 @media (prefers-reduced-motion:reduce) {
   .is-beer .world-frame::after,.is-dig .world-frame::after { animation:none; }
