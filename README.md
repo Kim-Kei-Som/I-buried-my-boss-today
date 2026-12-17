@@ -6,6 +6,7 @@
 
 ‘나는 오늘 상사를 묻었다’는 출근부터 퇴근까지 스트레스를 관리하며 하루를 버티는 게임입니다. 팀원들의 관련 경험을 바탕으로, 지각 위기와 쏟아지는 업무, 퇴근 전 눈치싸움 등을 선택지와 미니 게임으로 만들었습니다.
 
+
 ## 플레이 방법
 
 - 대사를 읽고 선택지를 고르며 이야기를 진행합니다.
@@ -47,6 +48,7 @@
 - **자동 초기화:** 3분간 조작이 없으면 현재 진행과 진행 저장을 초기화하고 시작 화면으로 돌아갑니다.
 - **결과 저장:** 영수증을 바탕으로 디자인한 1080×1500px 인증 카드를 PNG로 저장합니다. 파일 공유를 지원하는 브라우저에서는 공유하기도 사용할 수 있습니다. QR 코드를 통해 모바일에서도 저장 가능합니다.
 
+
 ## 팀원별 역할
 
 | 이름 | 역할 | 담당 내용 |
@@ -55,6 +57,7 @@
 | 박서영 | 디자이너 | 추가 이미지 디자인·제작, 일부 디자인 검토 및 수정 |
 | 이충원 | 개발자 | 게임 기능 구현, 수정 사항 논의 및 반영 |
 | 표혜림 | 개발자 | 게임 기능 구현, 수정 사항 논의 및 반영 |
+
 
 ## 사용 기술 및 출처
 
@@ -74,6 +77,7 @@ HTML·CSS·JavaScript로 화면과 게임 상태를 구성했습니다. 배경�
 | `assets/` | 배경음악, 기본 캐릭터 이미지, 글꼴 |
 | `licenses/` | 포함된 외부 라이브러리와 글꼴의 라이선스 원문 |
 
+
 ## 참고 자료 및 리소스
 
 | 사용 대상 | 출처 | 활용 | 라이선스 |
@@ -82,6 +86,7 @@ HTML·CSS·JavaScript로 화면과 게임 상태를 구성했습니다. 배경�
 | QRCode 인코더 | [Kazuhiko Arase 원본](https://github.com/kazuhikoarase/qrcode-generator)<br>[qrcode-terminal 수록본](https://github.com/gtanner/qrcode-terminal/tree/master/vendor/QRCode) | qrcode-terminal 0.12.0에 포함된 QR 인코더를 브라우저용으로 조정 | [MIT](licenses/LICENSE-QRCode.txt) |
 | Galmuri | [Lee Minseo(quiple)](https://quiple.dev/font/galmuri) | 게임 글꼴 | [SIL OFL 1.1](licenses/OFL-Galmuri.txt) |
 | SUIT | [SUNN](https://sun.fo/suit/) | 안내 및 일반 UI 글꼴 | [SIL OFL 1.1](licenses/OFL-SUIT.txt) |
+
 
 ## AI 활용
 
