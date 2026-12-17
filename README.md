@@ -18,7 +18,7 @@
 | 미니게임 | 조작과 목표 | 제한 시간 |
 | --- | --- | --- |
 | 잠 깨기 | 테두리 내부를 클릭해 잠을 깨웁니다. 무작위로 나타나는 ‘5분만 더’를 피해 눌러야 합니다. | 7초 |
-| 빈자리 사수 | 지하철에서 빈자리가 생기면 클릭합니다. 사람이 있는 자리를 누르면 남은 시간이 2초 줄어듭니다. | 15초 |
+| 빈자리<br>사수 | 지하철에서 빈자리가 생기면 클릭합니다. 사람이 있는 자리를 누르면 남은 시간이 2초 줄어듭니다. | 15초 |
 | 자료 작성 | 제시된 세 문장을 그대로 입력하고 Enter로 전송합니다. 띄어쓰기와 문장부호도 일치해야 합니다. | 30초 |
 | 자료 수정 | 기준표와 다른 값을 찾아 클릭합니다. 잘못 누르면 남은 시간이 2초 줄어듭니다. | 15초 |
 | 칼퇴 작전 | 방향키 또는 WASD로 이동해 오른쪽 위 출구에 도착합니다. 부장·과장이나 가구에 부딪히면 출발점으로 돌아갑니다. | 20초 |
@@ -79,7 +79,7 @@ HTML·CSS·JavaScript로 화면과 게임 상태를 구성했습니다. 배경�
 | 사용 대상 | 출처 | 활용 | 라이선스 |
 | --- | --- | --- | --- |
 | p5.js v1.10.0 | [p5.js](https://p5js.org/) | 게임 화면 렌더링 | [LGPL 2.1](licenses/LICENSE-p5.txt) |
-| QRCode 인코더 | [Kazuhiko Arase 원본](https://github.com/kazuhikoarase/qrcode-generator) · [qrcode-terminal 수록본](https://github.com/gtanner/qrcode-terminal/tree/master/vendor/QRCode) | qrcode-terminal 0.12.0에 포함된 QR 인코더를 브라우저용으로 조정 | [MIT](licenses/LICENSE-QRCode.txt) |
+| QRCode<br>인코더 | [Kazuhiko Arase 원본](https://github.com/kazuhikoarase/qrcode-generator)<br>[qrcode-terminal 수록본](https://github.com/gtanner/qrcode-terminal/tree/master/vendor/QRCode) | qrcode-terminal 0.12.0에 포함된 QR 인코더를 브라우저용으로 조정 | [MIT](licenses/LICENSE-QRCode.txt) |
 | Galmuri | [Lee Minseo(quiple)](https://quiple.dev/font/galmuri) | 게임 글꼴 | [SIL OFL 1.1](licenses/OFL-Galmuri.txt) |
 | SUIT | [SUNN](https://sun.fo/suit/) | 안내 및 일반 UI 글꼴 | [SIL OFL 1.1](licenses/OFL-SUIT.txt) |
 
