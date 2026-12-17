@@ -79,7 +79,7 @@ HTML·CSS·JavaScript로 화면과 게임 상태를 구성했습니다. 배경�
 | 사용 대상 | 출처 | 활용 | 라이선스 |
 | --- | --- | --- | --- |
 | p5.js v1.10.0 | [p5.js](https://p5js.org/) | 게임 화면 렌더링 | [LGPL 2.1](licenses/LICENSE-p5.txt) |
-| QRCode<br>인코더 | [Kazuhiko Arase 원본](https://github.com/kazuhikoarase/qrcode-generator)<br>[qrcode-terminal 수록본](https://github.com/gtanner/qrcode-terminal/tree/master/vendor/QRCode) | qrcode-terminal 0.12.0에 포함된 QR 인코더를 브라우저용으로 조정 | [MIT](licenses/LICENSE-QRCode.txt) |
+| QRCode 인코더 | [Kazuhiko Arase 원본](https://github.com/kazuhikoarase/qrcode-generator)<br>[qrcode-terminal 수록본](https://github.com/gtanner/qrcode-terminal/tree/master/vendor/QRCode) | qrcode-terminal 0.12.0에 포함된 QR 인코더를 브라우저용으로 조정 | [MIT](licenses/LICENSE-QRCode.txt) |
 | Galmuri | [Lee Minseo(quiple)](https://quiple.dev/font/galmuri) | 게임 글꼴 | [SIL OFL 1.1](licenses/OFL-Galmuri.txt) |
 | SUIT | [SUNN](https://sun.fo/suit/) | 안내 및 일반 UI 글꼴 | [SIL OFL 1.1](licenses/OFL-SUIT.txt) |
 
